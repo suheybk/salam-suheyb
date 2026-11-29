@@ -21,11 +21,12 @@
     "loading": "Yükleniyor…"
   },
   "rain": {
-    "hint": "Damlalara dokun",
+    "hint": "Damlalara dokun · durdurmak için basılı tut",
     "lastLine": "Vasiyetimizi yazıp dünyadan gideceğiz; geriye bu damlalar kalsın.",
     "timeLeft": "Kalan süre: {n} saniye",
     "hijri": "{y} h.",
-    "yearLabel": "Yıl {g}, hicrî {h}"
+    "yearLabel": "Yıl {g}, hicrî {h}",
+    "paused": "Duraklatıldı — devam için bırak"
   },
   "era": {
     "kokler": "Kökler, 1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "123 saniyede {n} damla yakaladım.",
     "copied": "Bağlantı kopyalandı",
     "again": "Tekrar oyna",
-    "site": "suheybk.com'a git"
+    "site": "suheybk.com'a git",
+    "addContact": "Beni rehberine ekle",
+    "meeting": "Toplantı ayarla"
   },
   "hunt": {
     "title": "Sıra sokakta: İstanbul'da define avı",

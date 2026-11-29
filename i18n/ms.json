@@ -21,11 +21,12 @@
     "loading": "Memuatkan…"
   },
   "rain": {
-    "hint": "Sentuh titisan",
+    "hint": "Sentuh titisan · tekan lama untuk jeda",
     "lastLine": "Kita akan menulis wasiat dan meninggalkan dunia ini; biarlah titisan ini kekal.",
     "timeLeft": "Masa berbaki: {n} saat",
     "hijri": "{y} H",
-    "yearLabel": "Tahun {g}, Hijrah {h}"
+    "yearLabel": "Tahun {g}, Hijrah {h}",
+    "paused": "Dijeda — lepaskan untuk teruskan"
   },
   "era": {
     "kokler": "Akar, 1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "Saya menangkap {n} titisan dalam 123 saat.",
     "copied": "Pautan disalin",
     "again": "Main lagi",
-    "site": "Ke suheybk.com"
+    "site": "Ke suheybk.com",
+    "addContact": "Tambah saya ke kenalan anda",
+    "meeting": "Atur mesyuarat"
   },
   "hunt": {
     "title": "Seterusnya, ke jalanan: memburu harta karun di Istanbul",

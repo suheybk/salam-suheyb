@@ -32,3 +32,6 @@
   Cache-Control: no-store
   X-Robots-Tag: noindex, nofollow
   Referrer-Policy: no-referrer
+
+/suheyb-karaman.vcf
+  Content-Type: text/vcard; charset=utf-8

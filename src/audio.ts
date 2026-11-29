@@ -254,12 +254,23 @@ export function startRainBed(): void {
   src.connect(hp).connect(lp).connect(gain).connect(master);
   src.start();
   bed = { src, gain };
+  rainHeld = false;
 }
 
 /** 0..1: thin drizzle in the early years, thick in the 2026 downpour. */
+let rainLevel = 0;
+let rainHeld = false;
 export function setRainIntensity(level: number): void {
+  rainLevel = Math.max(0, Math.min(1, level));
+  if (!ctx || !bed || rainHeld) return;
+  bed.gain.gain.setTargetAtTime(0.0001 + rainLevel * 0.07, ctx.currentTime, 1.2);
+}
+
+/** press-and-hold pause: the rain sound holds its breath too */
+export function holdRain(on: boolean): void {
+  rainHeld = on;
   if (!ctx || !bed) return;
-  bed.gain.gain.setTargetAtTime(0.0001 + Math.max(0, Math.min(1, level)) * 0.07, ctx.currentTime, 1.2);
+  bed.gain.gain.setTargetAtTime(on ? 0.0001 : 0.0001 + rainLevel * 0.07, ctx.currentTime, on ? 0.08 : 0.25);
 }
 
 export function stopRainBed(fade = 0.6): void {

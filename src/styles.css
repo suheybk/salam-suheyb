@@ -1294,3 +1294,39 @@ body.transforming .subs {
     font-size: 48px;
   }
 }
+
+/* thanks: keep-in-touch buttons come first */
+.keep-in-touch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.keep-in-touch .btn {
+  flex: 1 1 200px;
+  text-align: center;
+}
+
+/* press-and-hold pause note: small and calm, under the dial, dims nothing */
+.hint.paused {
+  left: 50%;
+  right: auto;
+  top: calc(var(--safe-t) + 112px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(6, 10, 22, 0.72);
+  border: 1px solid rgba(176, 131, 50, 0.5);
+  font-size: 17px;
+  text-shadow: none;
+  transition: opacity 0.2s;
+}
+
+#sky {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}

@@ -97,17 +97,57 @@ export function subtitle(text: string, ms = 2200, cls = ''): void {
     const w = window as unknown as { __subShown?: string[] };
     (w.__subShown ??= []).push(text);
   }
-  window.setTimeout(() => {
-    line.classList.add('out');
-    window.setTimeout(() => line.remove(), 300);
-  }, ms);
+  const timer: SubTimer = { line, left: ms, since: performance.now(), id: 0 };
+  subTimers.add(timer);
+  if (!subsPaused) arm(timer);
+}
+
+// Subtitle timers pause with the rain (press-and-hold), so a name never expires while frozen.
+interface SubTimer {
+  line: HTMLElement;
+  left: number;
+  since: number;
+  id: number;
+}
+const subTimers = new Set<SubTimer>();
+let subsPaused = false;
+
+function arm(s: SubTimer): void {
+  s.since = performance.now();
+  s.id = window.setTimeout(() => {
+    subTimers.delete(s);
+    s.line.classList.add('out');
+    window.setTimeout(() => s.line.remove(), 300);
+  }, s.left);
+}
+
+export function pauseSubtitles(on: boolean): void {
+  if (on === subsPaused) return;
+  subsPaused = on;
+  for (const s of subTimers) {
+    if (on) {
+      window.clearTimeout(s.id);
+      s.left = Math.max(0, s.left - (performance.now() - s.since));
+    } else arm(s);
+  }
+}
+
+/** calm "paused — release to continue" note while a finger holds the rain */
+export function setPausedNote(on: boolean): void {
+  hint.textContent = on ? t('rain.paused') : '';
+  hint.classList.toggle('on', on);
+  hint.classList.toggle('paused', on);
 }
 
 export function clearSubtitles(): void {
+  for (const s of subTimers) window.clearTimeout(s.id);
+  subTimers.clear();
+  subsPaused = false;
   subs.replaceChildren();
 }
 
 export function setHint(on: boolean): void {
+  if (hint.classList.contains('paused')) return;
   hint.textContent = on ? t('rain.hint') : '';
   hint.classList.toggle('on', on);
 }

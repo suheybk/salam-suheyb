@@ -8,6 +8,7 @@ import {
   buzz,
   chime,
   deepDrop,
+  holdRain,
   isMuted,
   narrate,
   plink,
@@ -110,6 +111,12 @@ const rain = new Rain(
       preloadRecitation();
       riseTone(2.2);
       hud.transform(() => undefined);
+    },
+    onHold(on) {
+      holdRain(on);
+      hud.pauseSubtitles(on);
+      hud.setPausedNote(on);
+      hud.hideMini();
     },
     greyLabel: (d) => dropName(d),
   },

@@ -1,0 +1,4 @@
+{
+  "_note": "meetingUrl: randevu sayfasının https adresi. null ya da boşken teşekkür ekranında \"Toplantı ayarla\" düğmesi görünmez.",
+  "meetingUrl": null
+}

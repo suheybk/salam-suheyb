@@ -51,6 +51,8 @@ export interface RainEvents {
   onLakeItem(d: Scheduled, x: number, y: number): void;
   onTapEmpty(): void;
   onEnd(): void;
+  /** press-and-hold pause started (true) or released (false) */
+  onHold(on: boolean): void;
   greyLabel(d: Scheduled): string;
 }
 
@@ -92,7 +94,10 @@ export class Rain {
     window.visualViewport?.addEventListener('resize', () => this.resize());
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
-    const up = (e: PointerEvent) => this.pointers.delete(e.pointerId);
+    const up = (e: PointerEvent) => {
+      this.pointers.delete(e.pointerId);
+      this.endHold(e.pointerId);
+    };
     canvas.addEventListener('pointerup', up);
     canvas.addEventListener('pointercancel', up);
     canvas.addEventListener('pointerleave', (e) => {
@@ -151,6 +156,7 @@ export class Rain {
 
   /** Stop and clear (e.g. "play again" or skipping the game). */
   reset(): void {
+    this.releaseHold();
     this.clock.stop();
     this.mode = 'idle';
     this.live = [];
@@ -188,10 +194,39 @@ export class Rain {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
 
+  // ---------- press-and-hold pause ----------
+  private holdCandidate: number | null = null;
+  private holdStart = { x: 0, y: 0 };
+  private holdTimer = 0;
+  private holder: number | null = null;
+
+  private endHold(id: number): void {
+    if (id === this.holdCandidate) {
+      window.clearTimeout(this.holdTimer);
+      this.holdCandidate = null;
+    }
+    if (id === this.holder) this.releaseHold();
+  }
+
+  private releaseHold(): void {
+    window.clearTimeout(this.holdTimer);
+    this.holdCandidate = null;
+    if (this.holder === null) return;
+    this.holder = null;
+    this.clock.hold(false);
+    this.ev.onHold(false);
+  }
+
+  get paused(): boolean {
+    return this.holder !== null;
+  }
+
   private down(e: PointerEvent): void {
     const p = this.pos(e);
     this.pointers.set(e.pointerId, p);
     if (this.mode !== 'rain') return;
+    // while one finger holds the rain, other fingers neither catch nor start another pause
+    if (this.holder !== null) return;
     let hit = this.sweep(p, p);
     if (!hit && p.y > this.ground - 10) {
       const item = this.lakeItemAt(p.x, p.y);
@@ -200,13 +235,36 @@ export class Rain {
         hit = true;
       }
     }
-    if (!hit) this.ev.onTapEmpty();
+    if (!hit) {
+      this.ev.onTapEmpty();
+      // a press that stays put for 350 ms pauses the rain; a tap that caught something never does
+      if (this.holdCandidate === null) {
+        const id = e.pointerId;
+        this.holdCandidate = id;
+        this.holdStart = p;
+        this.holdTimer = window.setTimeout(() => {
+          if (this.holdCandidate !== id || this.mode !== 'rain' || !this.pointers.has(id)) return;
+          this.holdCandidate = null;
+          this.holder = id;
+          this.clock.hold(true);
+          this.ev.onHold(true);
+        }, 350);
+      }
+    }
   }
 
   private move(e: PointerEvent): void {
     const p = this.pos(e);
     const prev = this.pointers.get(e.pointerId);
     const pressed = e.pointerType === 'mouse' ? (e.buttons & 1) === 1 : prev !== undefined;
+    if (e.pointerId === this.holdCandidate && Math.hypot(p.x - this.holdStart.x, p.y - this.holdStart.y) > 12) {
+      window.clearTimeout(this.holdTimer);
+      this.holdCandidate = null;
+    }
+    if (this.holder !== null) {
+      if (prev) this.pointers.set(e.pointerId, p);
+      return;
+    }
     if (this.mode === 'rain' && pressed && prev) {
       // coalesced events give a smoother sweep path on fast swipes
       const pts = (e.getCoalescedEvents?.() ?? []).map((c) => this.pos(c));
@@ -388,6 +446,7 @@ export class Rain {
       // rain stops: anything still in the air (none by schedule) lands quietly
       for (const l of this.live) if (l.s === S.Falling || l.s === S.Pending) l.s = S.Gone;
       this.mode = 'after';
+      this.releaseHold();
       this.clock.stop();
       this.ev.onEnd();
     }

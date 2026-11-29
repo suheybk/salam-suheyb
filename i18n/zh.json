@@ -21,11 +21,12 @@
     "loading": "加载中…"
   },
   "rain": {
-    "hint": "点击水滴",
+    "hint": "点击水滴 · 长按可暂停",
     "lastLine": "我们终将写下遗嘱，离开这个世界；愿这些水滴留存。",
     "timeLeft": "剩余时间：{n} 秒",
     "hijri": "希吉来历 {y} 年",
-    "yearLabel": "公元 {g} 年，希吉来历 {h} 年"
+    "yearLabel": "公元 {g} 年，希吉来历 {h} 年",
+    "paused": "已暂停 — 松开继续"
   },
   "era": {
     "kokler": "根，1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "我在123秒内接住了 {n} 滴水。",
     "copied": "链接已复制",
     "again": "再玩一次",
-    "site": "前往 suheybk.com"
+    "site": "前往 suheybk.com",
+    "addContact": "把我加入通讯录",
+    "meeting": "预约会面"
   },
   "hunt": {
     "title": "下一站，街头：伊斯坦布尔寻宝",

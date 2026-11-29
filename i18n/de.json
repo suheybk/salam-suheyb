@@ -21,11 +21,12 @@
     "loading": "Wird geladen…"
   },
   "rain": {
-    "hint": "Tippe auf die Tropfen",
+    "hint": "Tippe auf die Tropfen · gedrückt halten zum Pausieren",
     "lastLine": "Wir werden unser Testament schreiben und diese Welt verlassen; mögen diese Tropfen bleiben.",
     "timeLeft": "Verbleibende Zeit: {n} Sekunden",
     "hijri": "{y} n. H.",
-    "yearLabel": "Jahr {g}, Hidschra {h}"
+    "yearLabel": "Jahr {g}, Hidschra {h}",
+    "paused": "Pausiert — loslassen zum Weitermachen"
   },
   "era": {
     "kokler": "Wurzeln, 1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "Ich habe in 123 Sekunden {n} Tropfen gefangen.",
     "copied": "Link kopiert",
     "again": "Nochmal spielen",
-    "site": "Zu suheybk.com"
+    "site": "Zu suheybk.com",
+    "addContact": "Füge mich zu deinen Kontakten hinzu",
+    "meeting": "Termin vereinbaren"
   },
   "hunt": {
     "title": "Als Nächstes die Straßen: Schatzsuche in Istanbul",

@@ -21,11 +21,12 @@
     "loading": "Chargement…"
   },
   "rain": {
-    "hint": "Touche les gouttes",
+    "hint": "Touche les gouttes · reste appuyé pour mettre en pause",
     "lastLine": "Nous écrirons notre testament et quitterons ce monde ; que ces gouttes demeurent.",
     "timeLeft": "Temps restant : {n} secondes",
     "hijri": "{y} H",
-    "yearLabel": "Année {g}, hégire {h}"
+    "yearLabel": "Année {g}, hégire {h}",
+    "paused": "En pause — relâche pour continuer"
   },
   "era": {
     "kokler": "Racines, 1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "J'ai attrapé {n} gouttes en 123 secondes.",
     "copied": "Lien copié",
     "again": "Rejouer",
-    "site": "Aller sur suheybk.com"
+    "site": "Aller sur suheybk.com",
+    "addContact": "Ajoute-moi à tes contacts",
+    "meeting": "Planifier une rencontre"
   },
   "hunt": {
     "title": "Ensuite, la rue : chasse au trésor à Istanbul",

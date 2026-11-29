@@ -21,11 +21,12 @@
     "loading": "Carregando…"
   },
   "rain": {
-    "hint": "Toque nas gotas",
+    "hint": "Toque nas gotas · mantenha pressionado para pausar",
     "lastLine": "Vamos escrever nosso testamento e deixar este mundo; que fiquem estas gotas.",
     "timeLeft": "Tempo restante: {n} segundos",
     "hijri": "{y} H",
-    "yearLabel": "Ano {g}, Hégira {h}"
+    "yearLabel": "Ano {g}, Hégira {h}",
+    "paused": "Pausado — solte para continuar"
   },
   "era": {
     "kokler": "Raízes, 1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "Peguei {n} gotas em 123 segundos.",
     "copied": "Link copiado",
     "again": "Jogar de novo",
-    "site": "Ir para suheybk.com"
+    "site": "Ir para suheybk.com",
+    "addContact": "Adicione-me aos seus contatos",
+    "meeting": "Agendar uma reunião"
   },
   "hunt": {
     "title": "Agora, as ruas: caça ao tesouro em Istambul",

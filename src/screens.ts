@@ -2,6 +2,7 @@
 import { post, sendInterest, sendPledge } from './api';
 import { DROPS, dropName, eraName, featuredActive, type Drop } from './data';
 import { ERAS } from './config';
+import site from '../data/site.json';
 import { $, h, ltr, svg } from './dom';
 import { cardContent } from './hud';
 import { lang, t, upper } from './i18n';
@@ -465,6 +466,16 @@ export function form(nav: Nav, st: AppState): void {
 }
 
 // ---------- 9. thanks + Istanbul treasure hunt ----------
+/** booking page from data/site.json; shown only for a non-empty https URL (never with session data appended) */
+function meetingUrl(): string | null {
+  const u = (site as { meetingUrl?: unknown }).meetingUrl;
+  if (typeof u !== 'string' || !u.trim()) return null;
+  try {
+    return new URL(u.trim()).protocol === 'https:' ? u.trim() : null;
+  } catch {
+    return null;
+  }
+}
 export function thanks(nav: Nav, st: AppState): void {
   const n = st.caught.size;
   const status = h('p', { class: 'toast', role: 'status', 'aria-live': 'polite' });
@@ -521,6 +532,11 @@ export function thanks(nav: Nav, st: AppState): void {
     h('div', { class: 'paper thanks-card scroll' },
       h('h2', {}, t('thanks.title')),
       h('p', { class: 'intro' }, st.submitted ? t('thanks.body') : t('thanks.bodyAnon')),
+      h('div', { class: 'keep-in-touch' },
+        // static vCard; contact details live only in that file
+        h('a', { class: 'btn primary', href: '/suheyb-karaman.vcf', type: 'text/vcard' }, t('thanks.addContact')),
+        meetingUrl() ? h('a', { class: 'btn', href: meetingUrl()!, target: '_blank', rel: 'noopener noreferrer' }, t('thanks.meeting')) : null,
+      ),
       st.played ? h('button', { class: 'btn', type: 'button', onclick: share }, t('thanks.share')) : null,
       h('div', { class: 'hunt' },
         h('h3', {}, t('hunt.title')),

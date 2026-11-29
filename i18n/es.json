@@ -21,11 +21,12 @@
     "loading": "Cargando…"
   },
   "rain": {
-    "hint": "Toca las gotas",
+    "hint": "Toca las gotas · mantén pulsado para pausar",
     "lastLine": "Escribiremos nuestro testamento y dejaremos este mundo; que queden estas gotas.",
     "timeLeft": "Tiempo restante: {n} segundos",
     "hijri": "{y} H",
-    "yearLabel": "Año {g}, hégira {h}"
+    "yearLabel": "Año {g}, hégira {h}",
+    "paused": "En pausa — suelta para continuar"
   },
   "era": {
     "kokler": "Raíces, 1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "Atrapé {n} gotas en 123 segundos.",
     "copied": "Enlace copiado",
     "again": "Jugar otra vez",
-    "site": "Ir a suheybk.com"
+    "site": "Ir a suheybk.com",
+    "addContact": "Añádeme a tus contactos",
+    "meeting": "Programar una reunión"
   },
   "hunt": {
     "title": "Ahora, a la calle: búsqueda del tesoro en Estambul",

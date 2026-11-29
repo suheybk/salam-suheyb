@@ -21,11 +21,12 @@
     "loading": "Loading…"
   },
   "rain": {
-    "hint": "Tap the drops",
+    "hint": "Tap the drops · press and hold to pause",
     "lastLine": "We will write our will and leave this world; let these drops remain.",
     "timeLeft": "Time left: {n} seconds",
     "hijri": "{y} AH",
-    "yearLabel": "Year {g}, Hijri {h}"
+    "yearLabel": "Year {g}, Hijri {h}",
+    "paused": "Paused — release to continue"
   },
   "era": {
     "kokler": "Roots, 1987–2009",
@@ -114,7 +115,9 @@
     "shareText": "I caught {n} drops in 123 seconds.",
     "copied": "Link copied",
     "again": "Play again",
-    "site": "Go to suheybk.com"
+    "site": "Go to suheybk.com",
+    "addContact": "Add me to your contacts",
+    "meeting": "Schedule a meeting"
   },
   "hunt": {
     "title": "Next, the streets: a treasure hunt in Istanbul",
