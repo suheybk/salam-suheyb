@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "Everything made since 1998, drop by drop, in 123 seconds. Tap them into the lake."
+    "description": "Everything made since 1987, drop by drop, in 123 seconds. Tap them into the lake."
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "Everything I have made since 1998 rains down in 123 seconds. Gather the ones you touch into the lake.",
+    "tagline": "Everything I have made since 1987 rains down in 123 seconds. Gather the ones you touch into the lake.",
     "start": "Start",
     "skip": "Skip the game, see the list",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "Year {g}, Hijri {h}"
   },
   "era": {
-    "kokler": "Roots, 1998–2009",
+    "kokler": "Roots, 1987–2009",
     "atolye": "Workshop and institutions, 2010–2022",
     "urunler": "Products, 2022–2026",
     "saganak": "The 2026 downpour",
@@ -47,7 +47,10 @@
     "ref": "Al-Baqarah 2:3",
     "source": "Translation: Saheeh International (Tanzil.net)",
     "arabicSource": "Arabic text: Tanzil Project, tanzil.net (Uthmani script)",
-    "continue": "Continue"
+    "continue": "Continue",
+    "reciter": "Recitation: Saud Al-Shuraim",
+    "listen": "Listen",
+    "replay": "Listen again"
   },
   "lake": {
     "title": "The lake",

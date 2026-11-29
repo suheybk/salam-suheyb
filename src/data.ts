@@ -14,6 +14,10 @@ export interface Drop {
   descKey: string | null;
   /** still blue, but the card shows a "coming soon" badge */
   soon?: boolean;
+  /** false: does not fall in the rain, only listed in the lake (default true) */
+  rain?: boolean;
+  /** optional card picture, self-hosted under /img/drops/ */
+  image?: string;
   scene?: string;
 }
 
@@ -60,22 +64,17 @@ export function buildSchedule(): Scheduled[] {
   const useFeatured = featuredActive();
   const out: Scheduled[] = [];
   for (const era of ERAS) {
-    const inEra = DROPS.filter((d) => d.era === era.id).sort((a, b) => a.order - b.order);
+    const inEra = DROPS.filter((d) => d.era === era.id && d.rain !== false).sort((a, b) => a.order - b.order);
     const ordered = inEra.filter((d) => d.type !== 'grey');
     const greys = inEra.filter((d) => d.type === 'grey');
     const span = era.end - era.start;
-    // Featured drops get their own even spread across the era (in `order`), so that at most one is on
-    // screen at a time; the rest spread evenly by `order` as usual.
-    const feat = ordered.filter((d) => useFeatured && d.featured);
-    const rest = ordered.filter((d) => !(useFeatured && d.featured));
-    const slot = (d: Drop) => {
-      const list = feat.includes(d) ? feat : rest;
-      return era.start + ((list.indexOf(d) + 0.5) * span) / list.length;
-    };
+    // every falling drop gets its chronological slot (by `order`)
+    const slot = (d: Drop) => era.start + ((ordered.indexOf(d) + 0.5) * span) / ordered.length;
     ordered.forEach((d) => {
       const featured = useFeatured && d.featured;
       const fall = fallTime(d.type, featured);
-      let spawn = d.type === 'last' ? RAIN_SECONDS - fall : slot(d);
+      // gatherings: their names land (and are announced) inside their own window, leaving the end to the last drop
+      let spawn = d.type === 'last' ? RAIN_SECONDS - fall : d.type === 'big' ? slot(d) - fall : slot(d);
       spawn = Math.min(spawn, RAIN_SECONDS - fall - 0.05);
       const x = featured ? 0.36 + rnd() * 0.28 : d.type === 'last' ? 0.5 : 0.08 + rnd() * 0.84;
       out.push({ ...d, index: 0, spawn, fall, x, isFeatured: featured });
@@ -87,16 +86,21 @@ export function buildSchedule(): Scheduled[] {
     });
   }
   out.sort((a, b) => a.spawn - b.spawn);
-  // At most one featured drop on screen at a time: demote overlapping ones.
+  // At most one featured drop on screen at a time: a featured drop that would overlap the previous one
+  // waits until it has landed (a few seconds at most); only if that would push it past its era (+4 s)
+  // or past the end of the rain is it shown as a normal drop.
   let featuredUntil = -1;
   for (const d of out) {
     if (!d.isFeatured) continue;
+    const eraEnd = ERAS.find((e) => e.id === d.era)!.end;
+    if (d.spawn < featuredUntil && featuredUntil + 0.15 <= Math.min(eraEnd + 4, RAIN_SECONDS - d.fall - 8)) d.spawn = featuredUntil + 0.15;
     if (d.spawn < featuredUntil) {
       d.isFeatured = false;
       d.fall = fallTime(d.type, false);
       d.x = 0.08 + hash01(d.id) * 0.84;
     } else featuredUntil = d.spawn + d.fall;
   }
+  out.sort((a, b) => a.spawn - b.spawn);
   out.forEach((d, i) => (d.index = i));
   return out;
 }

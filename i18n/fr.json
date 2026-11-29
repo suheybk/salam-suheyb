@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "Tout ce qui a été fait depuis 1998, goutte à goutte, en 123 secondes. Touche-les pour les verser dans le lac."
+    "description": "Tout ce qui a été fait depuis 1987, goutte à goutte, en 123 secondes. Touche-les pour les verser dans le lac."
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "Tout ce que j'ai fait depuis 1998 tombe en pluie en 123 secondes. Rassemble dans le lac celles que tu touches.",
+    "tagline": "Tout ce que j'ai fait depuis 1987 tombe en pluie en 123 secondes. Rassemble dans le lac celles que tu touches.",
     "start": "Commencer",
     "skip": "Passer le jeu, voir la liste",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "Année {g}, hégire {h}"
   },
   "era": {
-    "kokler": "Racines, 1998–2009",
+    "kokler": "Racines, 1987–2009",
     "atolye": "Atelier et institutions, 2010–2022",
     "urunler": "Produits, 2022–2026",
     "saganak": "L'averse de 2026",
@@ -47,7 +47,10 @@
     "ref": "Al-Baqara 2:3",
     "source": "Traduction : Muhammad Hamidullah (Tanzil.net)",
     "arabicSource": "Texte arabe : Projet Tanzil, tanzil.net (écriture uthmani)",
-    "continue": "Continuer"
+    "continue": "Continuer",
+    "reciter": "Récitation : Saud Al-Shuraim",
+    "listen": "Écouter",
+    "replay": "Réécouter"
   },
   "lake": {
     "title": "Le lac",

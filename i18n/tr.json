@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "1998'den bugüne yapılanlar, 123 saniyede damla damla. Dokun, göle topla."
+    "description": "1987'den bugüne yapılanlar, 123 saniyede damla damla. Dokun, göle topla."
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "1998'den bugüne yaptıklarım 123 saniyede yağıyor. Dokunduklarını göle topla.",
+    "tagline": "1987'den bugüne yaptıklarım 123 saniyede yağıyor. Dokunduklarını göle topla.",
     "start": "Başla",
     "skip": "Oyunu geç, listeyi gör",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "Yıl {g}, hicrî {h}"
   },
   "era": {
-    "kokler": "Kökler, 1998–2009",
+    "kokler": "Kökler, 1987–2009",
     "atolye": "Atölye ve kurumlar, 2010–2022",
     "urunler": "Ürünler, 2022–2026",
     "saganak": "2026 sağanağı",
@@ -47,7 +47,10 @@
     "ref": "Bakara 2:3",
     "source": "Meal: Diyanet İşleri (Tanzil.net)",
     "arabicSource": "Arapça metin: Tanzil Projesi, tanzil.net (Uthmani metni)",
-    "continue": "Devam"
+    "continue": "Devam",
+    "reciter": "Kıraat: Saud Al-Shuraim",
+    "listen": "Dinle",
+    "replay": "Tekrar dinle"
   },
   "lake": {
     "title": "Göl",

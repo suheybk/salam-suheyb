@@ -1,33 +1,52 @@
 /**
- * Era backgrounds, drawn procedurally (no image downloads) and cached per era.
+ * Era backgrounds, drawn procedurally (no image downloads).
+ * Each era has three cached layers — far (sky, stars), mid (silhouettes), near (foreground at the
+ * lake edge) — that drift at different speeds and shift slightly with the pointer (parallax).
  * Skies cross-fade between eras; big-drop scenes overlay the sky for 2 seconds.
  */
-import { ERAS, ERA_FADE, type Era, type EraId } from './config';
+import { ERAS, ERA_FADE, type EraId } from './config';
 import { prng } from './data';
 
 type Ctx = CanvasRenderingContext2D;
+type Painter = (g: Ctx, w: number, ground: number) => void;
 const SIL = '#0a0f1e';
+const NEAR = '#05080f';
+/** extra width on each side so shifted layers never show an edge */
+export const MARGIN = 48;
 
+type LayerName = 'far' | 'mid' | 'near';
 const cache = new Map<string, HTMLCanvasElement>();
 let cacheKey = '';
 
-function layer(era: Era, w: number, h: number, ground: number): HTMLCanvasElement {
-  const key = `${era.id}`;
+function layer(eraIndex: number, name: LayerName, w: number, h: number, ground: number): HTMLCanvasElement {
+  const era = ERAS[eraIndex];
+  const key = `${era.id}:${name}`;
   let c = cache.get(key);
   if (c) return c;
+  const W = Math.round(w + MARGIN * 2);
   c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(w));
-  c.height = Math.max(1, Math.round(h));
+  c.width = Math.max(1, W);
+  c.height = Math.max(1, Math.round(name === 'far' ? h : ground + 2));
   const g = c.getContext('2d')!;
-  const grad = g.createLinearGradient(0, 0, 0, ground);
-  grad.addColorStop(0, era.sky[0]);
-  grad.addColorStop(0.6, era.sky[1]);
-  grad.addColorStop(1, era.sky[2]);
-  g.fillStyle = grad;
-  g.fillRect(0, 0, w, h);
-  painters[era.id](g, w, ground);
+  if (name === 'far') {
+    const grad = g.createLinearGradient(0, 0, 0, ground);
+    grad.addColorStop(0, era.sky[0]);
+    grad.addColorStop(0.6, era.sky[1]);
+    grad.addColorStop(1, era.sky[2]);
+    g.fillStyle = grad;
+    g.fillRect(0, 0, W, h);
+  }
+  painters[era.id][name](g, W, ground);
   cache.set(key, c);
   return c;
+}
+
+/** keep memory low: only the current and the previous era stay cached */
+function prune(eraIndex: number): void {
+  for (const k of [...cache.keys()]) {
+    const i = ERAS.findIndex((e) => k.startsWith(e.id + ':'));
+    if (i !== eraIndex && i !== eraIndex - 1) cache.delete(k);
+  }
 }
 
 function stars(g: Ctx, w: number, ground: number, n: number, seed: number, alpha = 0.7): void {
@@ -43,17 +62,17 @@ function hills(g: Ctx, w: number, ground: number, color: string, amp: number, se
   const r = prng(seed);
   g.fillStyle = color;
   g.beginPath();
-  g.moveTo(0, ground);
-  const steps = 8;
+  g.moveTo(0, ground + 2);
+  const steps = 9;
   for (let i = 0; i <= steps; i++) g.lineTo((i / steps) * w, ground - amp * (0.4 + r() * 0.6));
-  g.lineTo(w, ground);
+  g.lineTo(w, ground + 2);
   g.closePath();
   g.fill();
 }
 
 function minaret(g: Ctx, x: number, ground: number, hgt: number, wd: number): void {
-  g.fillRect(x - wd / 2, ground - hgt, wd, hgt);
-  g.fillRect(x - wd, ground - hgt * 0.72, wd * 2, wd * 0.6); // balcony
+  g.fillRect(x - wd / 2, ground - hgt, wd, hgt + 2);
+  g.fillRect(x - wd, ground - hgt * 0.72, wd * 2, wd * 0.6);
   g.beginPath();
   g.moveTo(x - wd / 2, ground - hgt);
   g.lineTo(x, ground - hgt - wd * 3);
@@ -68,7 +87,7 @@ function blocks(g: Ctx, w: number, ground: number, seed: number, maxH: number, l
     const bw = 18 + r() * 40;
     const bh = maxH * (0.3 + r() * 0.7);
     g.fillStyle = SIL;
-    g.fillRect(x, ground - bh, bw - 2, bh);
+    g.fillRect(x, ground - bh, bw - 2, bh + 2);
     if (lit > 0) {
       g.fillStyle = 'rgba(236,196,110,0.85)';
       for (let yy = ground - bh + 6; yy < ground - 6; yy += 9)
@@ -78,125 +97,246 @@ function blocks(g: Ctx, w: number, ground: number, seed: number, maxH: number, l
   }
 }
 
-function atakule(g: Ctx, x: number, ground: number, hgt: number): void {
+/** Atakule-like tower; returns the antenna tip y (for the blinking light) */
+function tower(g: Ctx, x: number, ground: number, hgt: number): number {
   g.fillStyle = SIL;
-  g.fillRect(x - 4, ground - hgt, 8, hgt);
+  g.fillRect(x - 4, ground - hgt, 8, hgt + 2);
   g.beginPath();
   g.ellipse(x, ground - hgt, 22, 12, 0, 0, Math.PI * 2);
   g.fill();
   g.fillRect(x - 1.5, ground - hgt - 34, 3, 24);
+  return ground - hgt - 34;
 }
 
-const painters: Record<EraId, (g: Ctx, w: number, ground: number) => void> = {
-  kokler(g, w, ground) {
-    stars(g, w, ground, 40, 11, 0.5);
-    hills(g, w, ground, '#2b2433', ground * 0.22, 3);
-    hills(g, w, ground, '#1a1624', ground * 0.12, 5);
-    g.fillStyle = SIL;
-    minaret(g, w * 0.18, ground, ground * 0.28, 7);
-    minaret(g, w * 0.82, ground, ground * 0.3, 7);
-    // clock tower
-    g.fillRect(w * 0.66 - 9, ground - ground * 0.42, 18, ground * 0.42);
+function palm(g: Ctx, x: number, ground: number, hgt: number, lean: number): void {
+  g.strokeStyle = NEAR;
+  g.lineWidth = 6;
+  g.beginPath();
+  g.moveTo(x, ground + 2);
+  g.quadraticCurveTo(x + lean * 0.3, ground - hgt * 0.6, x + lean, ground - hgt);
+  g.stroke();
+  g.fillStyle = NEAR;
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
     g.beginPath();
-    g.arc(w * 0.66, ground - ground * 0.36, 7, 0, Math.PI * 2);
-    g.fillStyle = 'rgba(176,131,50,0.9)';
+    g.ellipse(x + lean + Math.cos(a) * 18, ground - hgt + Math.sin(a) * 6 + 4, 22, 5, a, 0, Math.PI * 2);
     g.fill();
-    // the cube with its gold band
-    const k = Math.min(w * 0.14, 70);
-    g.fillStyle = '#05070d';
-    g.fillRect(w * 0.42 - k / 2, ground - k, k, k);
-    g.fillStyle = '#b08332';
-    g.fillRect(w * 0.42 - k / 2, ground - k * 0.72, k, k * 0.08);
-  },
-  atolye(g, w, ground) {
-    hills(g, w, ground, '#40597a', ground * 0.18, 7);
-    blocks(g, w, ground, 21, ground * 0.14, 0);
-    // colonnade on a hill
-    const cx = w * 0.28;
-    g.fillStyle = SIL;
-    g.fillRect(cx - 50, ground - ground * 0.2, 100, ground * 0.2);
-    g.fillStyle = '#3a5272';
-    for (let i = 0; i < 9; i++) g.fillRect(cx - 44 + i * 11, ground - ground * 0.18, 4, ground * 0.12);
-    atakule(g, w * 0.78, ground, ground * 0.42);
-  },
-  urunler(g, w, ground) {
-    // workshop interior: arched window, shelves, desk, lamp glow
-    const glow = g.createRadialGradient(w * 0.7, ground * 0.8, 10, w * 0.7, ground * 0.8, Math.max(w, ground) * 0.6);
-    glow.addColorStop(0, 'rgba(236,180,90,0.45)');
-    glow.addColorStop(1, 'rgba(236,180,90,0)');
-    g.fillStyle = glow;
-    g.fillRect(0, 0, w, ground);
-    g.strokeStyle = 'rgba(10,15,30,0.85)';
-    g.lineWidth = 10;
-    const aw = Math.min(w * 0.5, 260);
-    const ax = w * 0.5 - aw / 2;
-    const top = ground * 0.18;
+  }
+}
+
+function tree(g: Ctx, x: number, ground: number, r: number): void {
+  g.fillStyle = NEAR;
+  g.fillRect(x - 3, ground - r * 1.4, 6, r * 1.4 + 2);
+  g.beginPath();
+  g.arc(x, ground - r * 1.6, r, 0, Math.PI * 2);
+  g.arc(x - r * 0.6, ground - r * 1.2, r * 0.7, 0, Math.PI * 2);
+  g.arc(x + r * 0.6, ground - r * 1.2, r * 0.7, 0, Math.PI * 2);
+  g.fill();
+}
+
+function reeds(g: Ctx, w: number, ground: number, seed: number, n: number): void {
+  const r = prng(seed);
+  g.strokeStyle = NEAR;
+  g.lineWidth = 2;
+  for (let i = 0; i < n; i++) {
+    const x = r() < 0.5 ? r() * w * 0.22 : w - r() * w * 0.22;
+    const hgt = 18 + r() * 34;
     g.beginPath();
-    g.moveTo(ax, ground * 0.75);
-    g.lineTo(ax, top + aw / 2);
-    g.quadraticCurveTo(ax, top, w * 0.5, top - aw * 0.08);
-    g.quadraticCurveTo(ax + aw, top, ax + aw, top + aw / 2);
-    g.lineTo(ax + aw, ground * 0.75);
+    g.moveTo(x, ground + 2);
+    g.quadraticCurveTo(x + (r() - 0.5) * 10, ground - hgt * 0.6, x + (r() - 0.5) * 16, ground - hgt);
     g.stroke();
-    g.lineWidth = 3;
-    g.beginPath();
-    g.moveTo(w * 0.5, top);
-    g.lineTo(w * 0.5, ground * 0.75);
-    g.stroke();
-    g.fillStyle = SIL;
-    const r = prng(9);
-    for (let s = 0; s < 3; s++) {
-      const y = ground * (0.38 + s * 0.14);
-      g.fillRect(0, y, w * 0.18, 4);
-      let x = 4;
-      while (x < w * 0.17) {
-        const bw = 4 + r() * 6;
-        const bh = 14 + r() * 16;
-        g.fillRect(x, y - bh, bw, bh);
-        x += bw + 2;
-      }
-    }
-    g.fillRect(0, ground - ground * 0.1, w, ground * 0.1);
-    g.fillRect(w * 0.68, ground - ground * 0.2, 4, ground * 0.1);
-    g.beginPath();
-    g.moveTo(w * 0.66, ground - ground * 0.2);
-    g.lineTo(w * 0.73, ground - ground * 0.24);
-    g.lineTo(w * 0.75, ground - ground * 0.19);
-    g.fill();
-  },
-  saganak(g, w, ground) {
-    stars(g, w, ground, 25, 31, 0.35);
-    hills(g, w, ground, '#0c1328', ground * 0.2, 17);
-    blocks(g, w, ground, 41, ground * 0.26, 0.28);
-    atakule(g, w * 0.7, ground - ground * 0.04, ground * 0.46);
-  },
-  bulusmalar(g, w, ground) {
-    // stage + audience
-    g.fillStyle = 'rgba(176,131,50,0.07)';
-    g.fillRect(w * 0.1, ground * 0.3, w * 0.8, ground * 0.5);
-    g.strokeStyle = 'rgba(176,131,50,0.35)';
-    g.lineWidth = 2;
-    g.strokeRect(w * 0.1, ground * 0.3, w * 0.8, ground * 0.5);
-    g.fillStyle = SIL;
-    g.fillRect(0, ground - ground * 0.16, w, ground * 0.16);
-    const r = prng(77);
-    for (let x = 6; x < w; x += 14 + r() * 6) {
+  }
+}
+
+function groundStrip(g: Ctx, w: number, ground: number, hgt: number): void {
+  g.fillStyle = NEAR;
+  g.beginPath();
+  g.moveTo(0, ground + 2);
+  for (let x = 0; x <= w; x += 24) g.lineTo(x, ground - hgt * (0.5 + 0.5 * Math.sin(x * 0.02)));
+  g.lineTo(w, ground + 2);
+  g.closePath();
+  g.fill();
+}
+
+const painters: Record<EraId, Record<LayerName, Painter>> = {
+  kokler: {
+    far(g, w, ground) {
+      stars(g, w, ground, 40, 11, 0.5);
+      hills(g, w, ground, '#2b2433', ground * 0.22, 3);
+    },
+    mid(g, w, ground) {
+      hills(g, w, ground, '#1a1624', ground * 0.12, 5);
+      g.fillStyle = SIL;
+      minaret(g, w * 0.2, ground, ground * 0.28, 7);
+      minaret(g, w * 0.8, ground, ground * 0.3, 7);
+      g.fillRect(w * 0.66 - 9, ground - ground * 0.42, 18, ground * 0.42 + 2);
       g.beginPath();
-      g.arc(x, ground - ground * 0.16, 7 + r() * 2, 0, Math.PI * 2);
+      g.arc(w * 0.66, ground - ground * 0.36, 7, 0, Math.PI * 2);
+      g.fillStyle = 'rgba(176,131,50,0.9)';
       g.fill();
-    }
+      const k = Math.min(w * 0.13, 70);
+      g.fillStyle = '#05070d';
+      g.fillRect(w * 0.43 - k / 2, ground - k, k, k + 2);
+      g.fillStyle = '#b08332';
+      g.fillRect(w * 0.43 - k / 2, ground - k * 0.72, k, k * 0.08);
+    },
+    near(g, w, ground) {
+      groundStrip(g, w, ground, 8);
+      palm(g, w * 0.06, ground, ground * 0.22, 16);
+      palm(g, w * 0.95, ground, ground * 0.18, -14);
+    },
   },
-  son(g, w, ground) {
-    stars(g, w, ground, 90, 63, 0.75);
-    g.fillStyle = '#f1e8d4';
-    g.beginPath();
-    g.arc(w * 0.78, ground * 0.18, 18, 0, Math.PI * 2);
-    g.fill();
-    g.fillStyle = '#0b1730';
-    g.beginPath();
-    g.arc(w * 0.78 + 8, ground * 0.18 - 4, 16, 0, Math.PI * 2);
-    g.fill();
-    hills(g, w, ground, '#111d36', ground * 0.05, 2);
+  atolye: {
+    far(g, w, ground) {
+      hills(g, w, ground, '#40597a', ground * 0.2, 7);
+    },
+    mid(g, w, ground) {
+      blocks(g, w, ground, 21, ground * 0.14, 0);
+      const cx = w * 0.3;
+      g.fillStyle = SIL;
+      g.fillRect(cx - 50, ground - ground * 0.2, 100, ground * 0.2 + 2);
+      g.fillStyle = '#3a5272';
+      for (let i = 0; i < 9; i++) g.fillRect(cx - 44 + i * 11, ground - ground * 0.18, 4, ground * 0.12);
+      tower(g, w * 0.76, ground, ground * 0.42);
+    },
+    near(g, w, ground) {
+      groundStrip(g, w, ground, 10);
+      tree(g, w * 0.05, ground, 20);
+      tree(g, w * 0.12, ground, 14);
+      tree(g, w * 0.93, ground, 18);
+    },
+  },
+  urunler: {
+    far(g, w, ground) {
+      const glow = g.createRadialGradient(w * 0.7, ground * 0.8, 10, w * 0.7, ground * 0.8, Math.max(w, ground) * 0.6);
+      glow.addColorStop(0, 'rgba(236,180,90,0.45)');
+      glow.addColorStop(1, 'rgba(236,180,90,0)');
+      g.fillStyle = glow;
+      g.fillRect(0, 0, w, ground);
+    },
+    mid(g, w, ground) {
+      g.strokeStyle = 'rgba(10,15,30,0.85)';
+      g.lineWidth = 10;
+      const aw = Math.min(w * 0.45, 260);
+      const ax = w * 0.5 - aw / 2;
+      const top = ground * 0.18;
+      g.beginPath();
+      g.moveTo(ax, ground * 0.75);
+      g.lineTo(ax, top + aw / 2);
+      g.quadraticCurveTo(ax, top, w * 0.5, top - aw * 0.08);
+      g.quadraticCurveTo(ax + aw, top, ax + aw, top + aw / 2);
+      g.lineTo(ax + aw, ground * 0.75);
+      g.stroke();
+      g.lineWidth = 3;
+      g.beginPath();
+      g.moveTo(w * 0.5, top);
+      g.lineTo(w * 0.5, ground * 0.75);
+      g.stroke();
+      g.fillStyle = SIL;
+      const r = prng(9);
+      for (let s = 0; s < 3; s++) {
+        const y = ground * (0.38 + s * 0.14);
+        g.fillRect(MARGIN, y, w * 0.16, 4);
+        let x = MARGIN + 4;
+        while (x < MARGIN + w * 0.15) {
+          const bw = 4 + r() * 6;
+          const bh = 14 + r() * 16;
+          g.fillRect(x, y - bh, bw, bh);
+          x += bw + 2;
+        }
+      }
+    },
+    near(g, w, ground) {
+      // workbench edge with a warm lamp
+      const top = ground - 26;
+      const bench = g.createLinearGradient(0, top, 0, ground);
+      bench.addColorStop(0, '#2a1a10');
+      bench.addColorStop(1, NEAR);
+      g.fillStyle = bench;
+      g.fillRect(0, top, w, 28);
+      g.fillStyle = 'rgba(214,170,90,0.35)';
+      g.fillRect(0, top, w, 1.5);
+      const lx = w * 0.7;
+      const glow = g.createRadialGradient(lx + 10, top - 46, 2, lx + 10, top - 46, 90);
+      glow.addColorStop(0, 'rgba(255,200,120,0.5)');
+      glow.addColorStop(1, 'rgba(255,200,120,0)');
+      g.fillStyle = glow;
+      g.fillRect(lx - 90, top - 140, 200, 140);
+      g.fillStyle = NEAR;
+      g.fillRect(lx - 1.5, top - 40, 3, 40);
+      g.beginPath();
+      g.moveTo(lx - 2, top - 40);
+      g.lineTo(lx + 22, top - 58);
+      g.lineTo(lx + 28, top - 46);
+      g.closePath();
+      g.fill();
+      g.fillRect(lx - 10, top - 3, 20, 4);
+    },
+  },
+  saganak: {
+    far(g, w, ground) {
+      stars(g, w, ground, 25, 31, 0.35);
+      hills(g, w, ground, '#0c1328', ground * 0.2, 17);
+    },
+    mid(g, w, ground) {
+      blocks(g, w, ground, 41, ground * 0.26, 0.28);
+      tower(g, w * 0.68, ground - ground * 0.04, ground * 0.46);
+    },
+    near(g, w, ground) {
+      groundStrip(g, w, ground, 9);
+      for (const fx of [0.08, 0.92]) {
+        const x = w * fx;
+        g.fillStyle = NEAR;
+        g.fillRect(x - 2, ground - 70, 4, 72);
+        g.fillRect(x - 10, ground - 72, 20, 4);
+        const glow = g.createRadialGradient(x, ground - 66, 1, x, ground - 66, 26);
+        glow.addColorStop(0, 'rgba(255,214,140,0.8)');
+        glow.addColorStop(1, 'rgba(255,214,140,0)');
+        g.fillStyle = glow;
+        g.fillRect(x - 26, ground - 92, 52, 52);
+      }
+    },
+  },
+  bulusmalar: {
+    far(g, w, ground) {
+      stars(g, w, ground, 20, 52, 0.3);
+    },
+    mid(g, w, ground) {
+      g.fillStyle = 'rgba(176,131,50,0.07)';
+      g.fillRect(w * 0.14, ground * 0.3, w * 0.72, ground * 0.5);
+      g.strokeStyle = 'rgba(176,131,50,0.35)';
+      g.lineWidth = 2;
+      g.strokeRect(w * 0.14, ground * 0.3, w * 0.72, ground * 0.5);
+    },
+    near(g, w, ground) {
+      g.fillStyle = NEAR;
+      g.fillRect(0, ground - ground * 0.14, w, ground * 0.14 + 2);
+      const r = prng(77);
+      for (let x = 6; x < w; x += 14 + r() * 6) {
+        g.beginPath();
+        g.arc(x, ground - ground * 0.14, 7 + r() * 2, 0, Math.PI * 2);
+        g.fill();
+      }
+    },
+  },
+  son: {
+    far(g, w, ground) {
+      stars(g, w, ground, 90, 63, 0.75);
+      g.fillStyle = '#f1e8d4';
+      g.beginPath();
+      g.arc(w * 0.76, ground * 0.18, 18, 0, Math.PI * 2);
+      g.fill();
+      g.fillStyle = '#0b1730';
+      g.beginPath();
+      g.arc(w * 0.76 + 8, ground * 0.18 - 4, 16, 0, Math.PI * 2);
+      g.fill();
+    },
+    mid(g, w, ground) {
+      hills(g, w, ground, '#111d36', ground * 0.05, 2);
+    },
+    near(g, w, ground) {
+      reeds(g, w, ground, 5, 26);
+    },
   },
 };
 
@@ -220,7 +360,7 @@ function spotlights(g: Ctx, w: number, ground: number, time: number, color: stri
     const ang = Math.sin(time * 0.8 + i * 2) * 0.35;
     const x0 = w * (0.2 + i * 0.3);
     g.fillStyle = color;
-    g.globalAlpha = alpha * 0.18;
+    g.globalAlpha = alpha * 0.14;
     g.beginPath();
     g.moveTo(x0, 0);
     g.lineTo(x0 + Math.tan(ang - 0.18) * ground, ground);
@@ -273,7 +413,6 @@ function sceneOverlay(g: Ctx, w: number, ground: number, scene: string, a: numbe
     g.arc(w / 2, ground * 0.75, Math.min(w, ground) * 0.32, Math.PI, 0);
     g.stroke();
   }
-  // crowd for every scene
   g.fillStyle = '#0a0602';
   for (let x = 4; x < w; x += 12 + r() * 6) {
     g.beginPath();
@@ -288,34 +427,69 @@ export interface SkyState {
   sceneAlpha: number;
 }
 
-export function drawSky(g: Ctx, w: number, h: number, ground: number, t: number, time: number, reduced: boolean, sky: SkyState): void {
+/** Parallax offsets in px per layer, from slow drift + pointer (-1..1). Zero when still. */
+export interface Parallax {
+  far: number;
+  mid: number;
+  near: number;
+}
+
+export function parallaxFor(time: number, px: number, still: boolean): Parallax {
+  if (still) return { far: 0, mid: 0, near: 0 };
+  const drift = (k: number, phase: number) => Math.sin(time * 0.045 + phase) * MARGIN * k;
+  return {
+    far: drift(0.08, 0) + px * 3,
+    mid: drift(0.2, 1.3) + px * 8,
+    near: drift(0.32, 2.1) + px * 14,
+  };
+}
+
+function drawLayers(g: Ctx, i: number, name: LayerName, w: number, h: number, ground: number, dx: number, alpha: number): void {
+  if (alpha <= 0) return;
+  const c = layer(i, name, w, h, ground);
+  g.globalAlpha = alpha;
+  g.drawImage(c, Math.round(-MARGIN + dx), 0);
+  g.globalAlpha = 1;
+}
+
+let lastEra = -1;
+export function drawSky(g: Ctx, w: number, h: number, ground: number, t: number, time: number, reduced: boolean, sky: SkyState, p: Parallax): void {
   const i = eraAt(t);
-  const era = ERAS[i];
-  const into = t - era.start;
+  if (i !== lastEra) {
+    lastEra = i;
+    prune(i);
+  }
+  const into = t - ERAS[i].start;
   const fade = reduced ? 0.6 : ERA_FADE;
-  if (i > 0 && into < fade) {
-    g.drawImage(layer(ERAS[i - 1], w, h, ground), 0, 0, w, h);
-    g.globalAlpha = Math.max(0, Math.min(1, into / fade));
-    g.drawImage(layer(era, w, h, ground), 0, 0, w, h);
+  const a = i > 0 && into < fade ? Math.max(0, Math.min(1, into / fade)) : 1;
+  const prev = a < 1 ? i - 1 : -1;
+
+  if (prev >= 0) drawLayers(g, prev, 'far', w, h, ground, p.far, 1);
+  drawLayers(g, i, 'far', w, h, ground, p.far, a);
+  if (prev >= 0) drawLayers(g, prev, 'mid', w, h, ground, p.mid, 1 - a);
+  drawLayers(g, i, 'mid', w, h, ground, p.mid, a);
+
+  const era = ERAS[i];
+  if (era.id === 'saganak' && Math.floor(time * 1.2) % 2 === 0) {
+    g.fillStyle = '#ff3b30';
+    g.globalAlpha = a;
+    g.beginPath();
+    g.arc(-MARGIN + p.mid + (w + MARGIN * 2) * 0.68, ground - ground * 0.04 - ground * 0.46 - 34, 2.5, 0, Math.PI * 2);
+    g.fill();
     g.globalAlpha = 1;
-  } else {
-    g.drawImage(layer(era, w, h, ground), 0, 0, w, h);
   }
-  // live touches
-  if (era.id === 'saganak') {
-    const on = Math.floor(time * 1.2) % 2 === 0;
-    if (on) {
-      g.fillStyle = '#ff3b30';
-      g.beginPath();
-      g.arc(w * 0.7, ground - ground * 0.04 - ground * 0.46 - 34, 2.5, 0, Math.PI * 2);
-      g.fill();
-    }
-  }
-  if (era.id === 'bulusmalar' && !reduced) spotlights(g, w, ground, time, '#f1e8d4', 1);
+  if (era.id === 'bulusmalar' && !reduced) spotlights(g, w, ground, time, '#f1e8d4', a);
+
+  if (prev >= 0) drawLayers(g, prev, 'near', w, h, ground, p.near, 1 - a);
+  drawLayers(g, i, 'near', w, h, ground, p.near, a);
+
   if (sky.scene && sky.sceneAlpha > 0) sceneOverlay(g, w, ground, sky.scene, sky.sceneAlpha, time);
 }
 
-/** Calm sky for non-game screens. */
-export function drawIdleSky(g: Ctx, w: number, h: number, ground: number): void {
-  g.drawImage(layer(ERAS[ERAS.length - 1], w, h, ground), 0, 0, w, h);
+/** Calm sky for non-game screens (last era, still parallax allowed). */
+export function drawIdleSky(g: Ctx, w: number, h: number, ground: number, p: Parallax): void {
+  const i = ERAS.length - 1;
+  drawLayers(g, i, 'far', w, h, ground, p.far, 1);
+  drawLayers(g, i, 'mid', w, h, ground, p.mid, 1);
+  drawLayers(g, i, 'near', w, h, ground, p.near, 1);
 }

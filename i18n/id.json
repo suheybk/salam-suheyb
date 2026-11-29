@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "Semua yang dibuat sejak 1998, tetes demi tetes, dalam 123 detik. Ketuk dan kumpulkan ke danau."
+    "description": "Semua yang dibuat sejak 1987, tetes demi tetes, dalam 123 detik. Ketuk dan kumpulkan ke danau."
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "Semua yang kubuat sejak 1998 turun sebagai hujan dalam 123 detik. Kumpulkan yang kamu sentuh ke danau.",
+    "tagline": "Semua yang kubuat sejak 1987 turun sebagai hujan dalam 123 detik. Kumpulkan yang kamu sentuh ke danau.",
     "start": "Mulai",
     "skip": "Lewati game, lihat daftar",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "Tahun {g}, Hijriah {h}"
   },
   "era": {
-    "kokler": "Akar, 1998–2009",
+    "kokler": "Akar, 1987–2009",
     "atolye": "Bengkel dan lembaga, 2010–2022",
     "urunler": "Produk, 2022–2026",
     "saganak": "Hujan deras 2026",
@@ -47,7 +47,10 @@
     "ref": "Al-Baqarah 2:3",
     "source": "Terjemahan: Kementerian Agama RI (Tanzil.net)",
     "arabicSource": "Teks Arab: Proyek Tanzil, tanzil.net (tulisan Utsmani)",
-    "continue": "Lanjut"
+    "continue": "Lanjut",
+    "reciter": "Tilawah: Saud Al-Shuraim",
+    "listen": "Dengarkan",
+    "replay": "Dengarkan lagi"
   },
   "lake": {
     "title": "Danau",

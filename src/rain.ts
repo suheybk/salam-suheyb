@@ -2,9 +2,9 @@
  * Canvas 2D rain engine: schedule playback, drawing, touch/sweep catching, the in-game lake.
  */
 import { ERAS, FEATURED_SCALE, MIN_HIT, RAIN_SECONDS, SCENE_SECONDS } from './config';
-import { buildSchedule, hash01, type Scheduled } from './data';
+import { buildSchedule, hash01, prng, type Scheduled } from './data';
 import { Clock } from './clock';
-import { drawIdleSky, drawSky, eraAt, resetSky, type SkyState } from './sky';
+import { drawIdleSky, drawSky, eraAt, parallaxFor, resetSky, type SkyState } from './sky';
 import { isReduced } from './dom';
 
 const enum S {
@@ -76,6 +76,8 @@ export class Rain {
   private frameAvg = 16;
   private lowFx = false;
   private hoverId: string | null = null;
+  private pointerTarget = 0;
+  private pointerX = 0;
   caught = new Set<string>();
 
   constructor(canvas: HTMLCanvasElement, private ev: RainEvents, speed = 1) {
@@ -84,6 +86,9 @@ export class Rain {
     this.clock = new Clock(speed);
     this.resize();
     window.addEventListener('resize', () => this.resize());
+    // parallax follows any pointer/touch position on the page (no device-orientation prompts)
+    window.addEventListener('pointermove', (e) => (this.pointerTarget = (e.clientX / Math.max(1, this.w)) * 2 - 1), { passive: true });
+    window.addEventListener('pointerdown', (e) => (this.pointerTarget = (e.clientX / Math.max(1, this.w)) * 2 - 1), { passive: true });
     window.visualViewport?.addEventListener('resize', () => this.resize());
     canvas.addEventListener('pointerdown', (e) => this.down(e));
     canvas.addEventListener('pointermove', (e) => this.move(e));
@@ -289,9 +294,12 @@ export class Rain {
       this.sky.sceneAlpha = reduced ? 1 : Math.min(1, st / 0.25, (SCENE_SECONDS - st) / 0.4);
     }
 
-    if (this.mode === 'idle') drawIdleSky(g, this.w, this.h, this.ground);
-    else drawSky(g, this.w, this.h, this.ground, Math.min(t, RAIN_SECONDS - 0.01), now, reduced || this.lowFx, this.sky);
+    this.pointerX += (this.pointerTarget - this.pointerX) * 0.04;
+    const par = parallaxFor(now, this.pointerX, reduced);
+    if (this.mode === 'idle') drawIdleSky(g, this.w, this.h, this.ground, par);
+    else drawSky(g, this.w, this.h, this.ground, Math.min(t, RAIN_SECONDS - 0.01), now, reduced || this.lowFx, this.sky, par);
     this.drawLake(now, reduced);
+    this.drawGrain();
 
     // drops
     for (const l of this.live) {
@@ -385,22 +393,92 @@ export class Rain {
     }
   }
 
+  private lakeCache: HTMLCanvasElement | null = null;
+  private grain: CanvasPattern | null = null;
+
+  /** Painted water: deep gradient, soft horizontal streaks and grain, cached per size. */
+  private lakeLayer(): HTMLCanvasElement {
+    const w = Math.max(1, this.w);
+    const hh = Math.max(1, this.h - this.ground + 8);
+    if (this.lakeCache && this.lakeCache.width === w && this.lakeCache.height === hh) return this.lakeCache;
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = hh;
+    const g = c.getContext('2d')!;
+    const grad = g.createLinearGradient(0, 0, 0, hh);
+    grad.addColorStop(0, '#2a5578');
+    grad.addColorStop(0.25, '#1b3a5a');
+    grad.addColorStop(1, '#081424');
+    g.fillStyle = grad;
+    g.fillRect(0, 0, w, hh);
+    const side = g.createLinearGradient(0, 0, w, 0);
+    side.addColorStop(0, 'rgba(4,10,20,0.45)');
+    side.addColorStop(0.5, 'rgba(4,10,20,0)');
+    side.addColorStop(1, 'rgba(4,10,20,0.45)');
+    g.fillStyle = side;
+    g.fillRect(0, 0, w, hh);
+    const r = prng(404);
+    for (let i = 0; i < 70; i++) {
+      const y = r() * hh;
+      g.fillStyle = `rgba(180,215,240,${0.03 + r() * 0.06 * (1 - y / hh)})`;
+      g.fillRect(r() * w, y, 20 + r() * 90, 1);
+    }
+    this.lakeCache = c;
+    return c;
+  }
+
+  /** Subtle paper-like grain over the whole scene (one small tile, repeated). */
+  private drawGrain(): void {
+    if (this.lowFx) return;
+    if (!this.grain) {
+      const t = document.createElement('canvas');
+      t.width = t.height = 96;
+      const g = t.getContext('2d')!;
+      const img = g.createImageData(96, 96);
+      const r = prng(1987);
+      for (let i = 0; i < img.data.length; i += 4) {
+        const v = r() * 255;
+        img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
+        img.data[i + 3] = 14;
+      }
+      g.putImageData(img, 0, 0);
+      this.grain = this.g.createPattern(t, 'repeat');
+    }
+    if (!this.grain) return;
+    this.g.fillStyle = this.grain;
+    this.g.fillRect(0, 0, this.w, this.h);
+  }
+
   private drawLake(now: number, reduced: boolean): void {
     const g = this.g;
     const y0 = this.ground;
-    const grad = g.createLinearGradient(0, y0, 0, this.h);
-    grad.addColorStop(0, '#1d3b5c');
-    grad.addColorStop(1, '#0a1a2c');
-    g.fillStyle = grad;
+    const amp = reduced ? 0 : 3;
+    const surface = (x: number) => y0 + Math.sin(x * 0.03 + now * 1.3) * amp + Math.sin(x * 0.011 - now * 0.7) * amp * 0.6;
+    g.save();
     g.beginPath();
     g.moveTo(0, y0);
-    const amp = reduced ? 0 : 3;
-    for (let x = 0; x <= this.w; x += 16) g.lineTo(x, y0 + Math.sin(x * 0.03 + now * 1.3) * amp);
+    for (let x = 0; x <= this.w + 12; x += 12) g.lineTo(x, surface(x));
     g.lineTo(this.w, this.h);
     g.lineTo(0, this.h);
     g.closePath();
-    g.fill();
-    g.strokeStyle = 'rgba(176,131,50,0.55)';
+    g.clip();
+    g.drawImage(this.lakeLayer(), 0, y0 - 4);
+    if (!this.lowFx) {
+      // moonlight / lamplight shimmer on the water
+      const cx = this.w * 0.72;
+      for (let i = 0; i < 9; i++) {
+        const yy = y0 + 8 + i * ((this.h - y0) / 10);
+        const k = 0.5 + 0.5 * Math.sin(now * (reduced ? 0 : 1.6) + i * 1.7);
+        const len = (34 - i * 2.2) * (0.6 + 0.4 * k);
+        g.fillStyle = `rgba(243,210,142,${0.1 + 0.22 * k * (1 - i / 10)})`;
+        g.fillRect(cx - len / 2 + Math.sin(i * 2.3 + now * 0.5) * 6, yy, len, 1.5);
+      }
+    }
+    g.restore();
+    // gilded shoreline
+    g.beginPath();
+    for (let x = 0; x <= this.w + 12; x += 12) (x === 0 ? g.moveTo(x, surface(x)) : g.lineTo(x, surface(x)));
+    g.strokeStyle = 'rgba(214,170,90,0.7)';
     g.lineWidth = 1.5;
     g.stroke();
     for (const l of this.live) {

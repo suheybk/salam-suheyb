@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "Todo lo hecho desde 1998, gota a gota, en 123 segundos. Tócalas y llévalas al lago."
+    "description": "Todo lo hecho desde 1987, gota a gota, en 123 segundos. Tócalas y llévalas al lago."
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "Todo lo que he hecho desde 1998 llueve en 123 segundos. Reúne en el lago las gotas que toques.",
+    "tagline": "Todo lo que he hecho desde 1987 llueve en 123 segundos. Reúne en el lago las gotas que toques.",
     "start": "Empezar",
     "skip": "Saltar el juego, ver la lista",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "Año {g}, hégira {h}"
   },
   "era": {
-    "kokler": "Raíces, 1998–2009",
+    "kokler": "Raíces, 1987–2009",
     "atolye": "Taller e instituciones, 2010–2022",
     "urunler": "Productos, 2022–2026",
     "saganak": "El aguacero de 2026",
@@ -47,7 +47,10 @@
     "ref": "Al-Baqara 2:3",
     "source": "Traducción: Muhammad Isa García (Tanzil.net)",
     "arabicSource": "Texto árabe: Proyecto Tanzil, tanzil.net (escritura uthmani)",
-    "continue": "Continuar"
+    "continue": "Continuar",
+    "reciter": "Recitación: Saud Al-Shuraim",
+    "listen": "Escuchar",
+    "replay": "Escuchar de nuevo"
   },
   "lake": {
     "title": "El lago",

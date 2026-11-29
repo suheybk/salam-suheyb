@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "自1998年以来的所有作品，一滴一滴，123秒落下。点一点，汇入湖中。"
+    "description": "自1987年以来的所有作品，一滴一滴，123秒落下。点一点，汇入湖中。"
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "我自1998年以来做过的一切，在123秒内如雨落下。把你点到的收进湖里。",
+    "tagline": "我自1987年以来做过的一切，在123秒内如雨落下。把你点到的收进湖里。",
     "start": "开始",
     "skip": "跳过游戏，查看列表",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "公元 {g} 年，希吉来历 {h} 年"
   },
   "era": {
-    "kokler": "根，1998–2009",
+    "kokler": "根，1987–2009",
     "atolye": "工作室与机构，2010–2022",
     "urunler": "产品，2022–2026",
     "saganak": "2026 年的倾盆大雨",
@@ -47,7 +47,10 @@
     "ref": "黄牛章 2:3",
     "source": "译文：马坚（Tanzil.net）",
     "arabicSource": "阿拉伯原文：Tanzil 项目，tanzil.net（奥斯曼体）",
-    "continue": "继续"
+    "continue": "继续",
+    "reciter": "诵读：Saud Al-Shuraim",
+    "listen": "收听",
+    "replay": "再听一遍"
   },
   "lake": {
     "title": "湖",

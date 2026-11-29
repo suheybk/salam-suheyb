@@ -15,7 +15,7 @@ export interface Era {
 
 // Counter 123–106 ⇒ elapsed 0–18, 105–84 ⇒ 18–40, 83–46 ⇒ 40–78, 45–18 ⇒ 78–106, 17–6 ⇒ 106–118, 5–0 ⇒ 118–123.
 export const ERAS: Era[] = [
-  { id: 'kokler', start: 0, end: 18, years: [1998.0, 2009.99], sky: ['#16223f', '#5b4a63', '#c89262'] },
+  { id: 'kokler', start: 0, end: 18, years: [1987.0, 2009.99], sky: ['#16223f', '#5b4a63', '#c89262'] },
   { id: 'atolye', start: 18, end: 40, years: [2010.0, 2022.4], sky: ['#1d3560', '#4f6d93', '#a9b9c9'] },
   { id: 'urunler', start: 40, end: 78, years: [2022.4, 2026.0], sky: ['#1e1a30', '#4a3448', '#8a5a36'] },
   { id: 'saganak', start: 78, end: 106, years: [2026.0, 2026.85], sky: ['#050a18', '#0d1730', '#1f2c50'] },
@@ -24,7 +24,7 @@ export const ERAS: Era[] = [
 ];
 
 /** Fall durations in seconds (grey ≥ 3× faster than blue). */
-export const FALL: Record<DropType, number> = { blue: 4, grey: 1.3, big: 5, last: 5 };
+export const FALL: Record<DropType, number> = { blue: 5.75, grey: 1.8, big: 7, last: 7 };
 /** Featured drops fall 25% slower and are 30% larger. */
 export const FEATURED_SPEED = 0.75;
 export const FEATURED_SCALE = 1.3;
@@ -36,6 +36,8 @@ export const CARD_MS = 4000;
 export const HINT_SECONDS = 5;
 export const ERA_FADE = 2.5; // seconds of cross-fade between era skies
 export const SCENE_SECONDS = 2;
+/** missed-drop subtitles stay at least this long (ms) */
+export const SUBTITLE_MS = 3400;
 
 export const COLORS = {
   paper: '#f1e8d4',

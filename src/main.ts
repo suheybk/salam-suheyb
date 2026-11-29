@@ -1,10 +1,29 @@
 import './styles.css';
-import { ERAS, HINT_SECONDS, RAIN_SECONDS } from './config';
+import { ERAS, HINT_SECONDS, RAIN_SECONDS, SUBTITLE_MS } from './config';
 import { DROPS, dropDesc, dropName } from './data';
 import { $, h, isReduced } from './dom';
 import { detectLanguage, lang, onLanguageChange, setLanguage, t } from './i18n';
 import { LANGUAGES } from './i18n/languages';
-import { isMuted, narrate, plop, buzz, preload, setMuted, stopNarration, unlockAudio } from './audio';
+import {
+  buzz,
+  chime,
+  deepDrop,
+  isMuted,
+  narrate,
+  plink,
+  preload,
+  preloadRecitation,
+  riseTone,
+  setMuted,
+  setRainIntensity,
+  startRainBed,
+  stone,
+  stopNarration,
+  stopRainBed,
+  stopRecitation,
+  unlockAudio,
+} from './audio';
+import * as audioMod from './audio';
 import { sendEvent, session } from './api';
 import { Rain } from './rain';
 import * as hud from './hud';
@@ -41,6 +60,9 @@ document.addEventListener(
   { passive: false },
 );
 
+// rain-bed loudness per era: sparse early years, thick 2026 downpour
+const RAIN_LEVEL: Record<string, number> = { kokler: 0.25, atolye: 0.32, urunler: 0.45, saganak: 1, bulusmalar: 0.45, son: 0.25 };
+
 // ---------- rain engine ----------
 const timing: { sec: number; at: number; t: number }[] = [];
 const rain = new Rain(
@@ -54,22 +76,25 @@ const rain = new Rain(
     onEra(i) {
       const era = ERAS[i];
       const next = ERAS[i + 1];
-      preload(DROPS.filter((d) => d.era === era.id || d.era === next?.id).filter((d) => d.type !== 'grey').map((d) => d.id));
+      preload(DROPS.filter((d) => (d.era === era.id || d.era === next?.id) && d.type !== 'grey' && d.rain !== false).map((d) => d.id));
+      setRainIntensity(RAIN_LEVEL[era.id] ?? 0.3);
     },
     onSpawn(d) {
-      if (d.type === 'last') hud.subtitle(t('rain.lastLine'), 5200, 'last');
+      if (d.type === 'last') hud.subtitle(t('rain.lastLine'), 6800, 'last');
     },
     onMissed(d) {
       if (d.type === 'grey') return;
       narrate(d.id);
-      hud.subtitle(dropName(d));
+      hud.subtitle(dropName(d), SUBTITLE_MS);
     },
     onCaught(d) {
       state.caught.add(d.id);
-      if (d.type === 'last') return;
-      plop(d.type === 'grey' ? 0.7 : d.type === 'big' ? 0.8 : 1);
+      if (d.type === 'last') return deepDrop();
+      if (d.type === 'grey') stone();
+      else if (d.type === 'big') chime();
+      else plink();
       buzz(12);
-      if (d.type === 'big') hud.subtitle(`${dropName(d)} — ${dropDesc(d)}`, 2000, 'scene');
+      if (d.type === 'big') hud.subtitle(`${dropName(d)} — ${dropDesc(d)}`, SUBTITLE_MS, 'scene');
     },
     onLakeItem(d, x) {
       hud.showMini(d, x, rain.lakeTop);
@@ -81,6 +106,9 @@ const rain = new Rain(
       state.played = true;
       sendEvent('finish', { caught_count: state.caught.size, caught_ids: [...state.caught] });
       if (DEV) reportTiming();
+      stopRainBed(1.2);
+      preloadRecitation();
+      riseTone(2.2);
       hud.transform(() => undefined);
     },
     greyLabel: (d) => dropName(d),
@@ -88,7 +116,7 @@ const rain = new Rain(
   speed,
 );
 
-if (DEV) (window as unknown as { __rain: Rain }).__rain = rain;
+if (DEV) Object.assign(window, { __rain: rain, __audio: audioMod });
 
 function reportTiming(): void {
   if (timing.length < 2) return;
@@ -112,6 +140,7 @@ const ringLoop = () => {
 
 // ---------- navigation ----------
 function show(id: ScreenId): void {
+  if (id !== 'verse') stopRecitation();
   screen = id;
   document.body.dataset.screen = id;
   if (id !== 'rain') hud.showHud(false);
@@ -150,9 +179,12 @@ function startGame(): void {
   document.body.dataset.screen = 'rain';
   hud.resetDial();
   hud.resetYear();
+  hud.clearSubtitles();
   hud.showHud(true);
   sendEvent('start');
   timing.length = 0;
+  stopRainBed(0.1);
+  startRainBed();
   rain.start(from);
 }
 

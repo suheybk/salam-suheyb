@@ -26,11 +26,13 @@ Yayın derlemesinde ikisi de yok sayılır; süre her zaman gerçek zamandır.
 
 | Ne | Dosya |
 | --- | --- |
-| Damlalar (ad, tür, dönem, sıra, yıl, bağlantı, öne çıkan, yakında) | `data/drops.json` — tek kaynak, kodda proje adı yok |
+| Damlalar (ad, tür, dönem, sıra, yıl, bağlantı, öne çıkan, yakında, yağmurda düşer mi, resim) | `data/drops.json` — tek kaynak, kodda proje adı yok. `"rain": false` → düşmez, yalnızca göl listesinde; `"image"` → `public/img/drops/<dosya>.webp` (yalnızca kendi sitelerinden, ~480 px, <40 KB, kart açılınca yüklenir) |
 | Kart notları, arayüz metinleri, meal | `i18n/<dil>.json` (`drops.<id>.desc`, `drops.<id>.when`, isteğe bağlı `drops.<id>.name`) |
 | Desteklenen diller | `src/i18n/languages.ts` (bir satır) + `i18n/<kod>.json` |
 | Dönem saniyeleri, düşüş süreleri, renkler | `src/config.ts` |
-| Seslendirme | `public/audio/<id>.mp3` — derleme `audio/manifest.json`'u kendisi üretir; dosyası olmayan damla sessiz geçer, altyazı yine çıkar |
+| Seslendirme (isteğe bağlı, şu an yok) | `public/audio/<id>.mp3` — derleme `audio/manifest.json`'u kendisi üretir; dosyası olmayan damla sessiz geçer, altyazı yine çıkar |
+| Ses efektleri | `src/audio.ts` — hepsi Web Audio ile sentezlenir (yağmur, şıpırtı, taş, çan, son damla, 2:3 tonu); dosya yok |
+| Âyet kıraati | `public/audio/quran-2-3-shuraim.mp3` — Saud Al-Shuraim, EveryAyah (`Saood_ash-Shuraym_128kbps/002003.mp3`); sayaç dönüşünde yüklenir, ilk ekranda değil |
 | Aydınlatma metni | `public/aydinlatma.html` (şu an YER TUTUCU) |
 | Turnstile | ortam değişkeni `VITE_TURNSTILE_SITE_KEY` (yoksa widget atlanır, boş token gider) |
 

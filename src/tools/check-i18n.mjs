@@ -61,6 +61,10 @@ for (const d of drops) {
   ids.add(d.id);
   if (!TYPES.includes(d.type)) errors.push(`${d.id}: bad type ${d.type}`);
   if (!ERAS.includes(d.era)) errors.push(`${d.id}: bad era ${d.era}`);
+  if ('rain' in d && typeof d.rain !== 'boolean') errors.push(`${d.id}: "rain" must be true or false`);
+  if ('soon' in d && typeof d.soon !== 'boolean') errors.push(`${d.id}: "soon" must be true or false`);
+  if (d.image && !existsSync(resolve(root, 'public/img/drops', d.image))) errors.push(`${d.id}: image public/img/drops/${d.image} not found`);
+  if (d.featured && d.rain === false) warn(`${d.id}: featured but rain:false — it will not fall`);
   if (d.descKey && en && !(d.descKey in en)) {
     warn(`${d.id}: ${d.descKey} missing in en.json`);
     warnings++;
@@ -70,7 +74,7 @@ if (drops.length > 300) errors.push(`${drops.length} drops; the backend accepts 
 if (drops.filter((d) => d.type === 'last').length !== 1) errors.push('exactly one "last" drop is required');
 const featured = drops.filter((d) => d.featured).length;
 if (featured > 12) warn(`${featured} featured drops (max 12): featured is ignored until fixed`);
-if (data._status) console.log(`[drops] ${drops.length} drops — status: ${data._status}`);
+if (data._status) console.log(`[drops] ${drops.length} drops, ${drops.filter((d) => d.rain !== false).length} falling — status: ${data._status}`);
 
 if (errors.length) {
   errors.forEach((e) => console.error(`\x1b[31m[check] ${e}\x1b[0m`));

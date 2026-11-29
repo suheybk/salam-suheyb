@@ -7,6 +7,7 @@ import { cardContent } from './hud';
 import { lang, t, upper } from './i18n';
 import { TANZIL_URL, VERSE_ARABIC } from './verse';
 import { mountTurnstile, turnstileEnabled } from './turnstile';
+import { isMuted, onRecitationEnd, playRecitation, recitationAvailable, stopRainBed } from './audio';
 
 export type ScreenId = 'opening' | 'rain' | 'verse' | 'lake' | 'support' | 'form' | 'thanks';
 
@@ -46,7 +47,7 @@ function mount(cls: string, ...children: (Node | null | false)[]): HTMLElement {
 // ---------- 1. opening ----------
 export function opening(nav: Nav): void {
   mount(
-    'opening',
+    'opening scroll',
     h('div', { class: 'opening-inner' },
       h('p', { class: 'byline' }, t('opening.byline')),
       h('h1', { class: 'title' }, upper(t('opening.title'))),
@@ -60,11 +61,23 @@ export function opening(nav: Nav): void {
 
 // ---------- 5. verse card ----------
 export function verse(nav: Nav): void {
+  const listenBtn = h('button', { class: 'btn small listen', type: 'button' }) as HTMLButtonElement;
+  const play = (force: boolean) => {
+    void playRecitation(force).then((ok) => {
+      if (ok) listenBtn.textContent = t('verse.replay');
+    });
+  };
+  listenBtn.textContent = t('verse.listen');
+  listenBtn.addEventListener('click', () => play(true));
+  onRecitationEnd(() => (listenBtn.textContent = t('verse.replay')));
+  const audioRow = h('div', { class: 'recite' }, listenBtn, h('span', { class: 'source' }, t('verse.reciter')));
+  if (!recitationAvailable()) audioRow.hidden = true;
   mount(
     'verse',
-    h('article', { class: 'paper card-verse' },
+    h('article', { class: 'paper card-verse scroll' },
       h('h2', { class: 'visually-hidden' }, t('verse.title')),
       h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, VERSE_ARABIC),
+      audioRow,
       h('p', { class: 'meal' }, t('verse.translation')),
       h('p', { class: 'ref' }, refText()),
       h('p', { class: 'source' }, t('verse.source')),
@@ -72,6 +85,12 @@ export function verse(nav: Nav): void {
       h('button', { class: 'btn primary', type: 'button', onclick: () => nav.go('lake') }, t('verse.continue')),
     ),
   );
+  // the 2:3 tap that opened this card is the user gesture; play once unless sound is off
+  if (!isMuted()) play(false);
+  else stopRainBed(0.2);
+  window.setTimeout(() => {
+    if (!recitationAvailable()) audioRow.hidden = true;
+  }, 1500);
 }
 
 /** "Bakara 2:3" with the 2:3 kept LTR in every direction. */
@@ -83,6 +102,8 @@ function refText(): HTMLElement {
 }
 
 // ---------- 6. lake ----------
+const canHover = () => !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+
 export function lake(nav: Nav, st: AppState): void {
   const total = DROPS.length;
   const order = (d: Drop) => ERAS.findIndex((e) => e.id === d.era) * 1000 + d.order;
@@ -91,26 +112,77 @@ export function lake(nav: Nav, st: AppState): void {
     if (feat && a.featured !== b.featured) return a.featured ? -1 : 1;
     return order(a) - order(b);
   });
-  const cardBox = h('div', { class: 'lake-card paper', id: 'lake-card', 'aria-live': 'polite', hidden: true });
-  let openId = '';
-  let openBtn: HTMLButtonElement | null = null;
-  const open = (d: Drop, btn: HTMLButtonElement, toggle: boolean) => {
-    if (toggle && openId === d.id) {
-      cardBox.hidden = true;
-      btn.setAttribute('aria-expanded', 'false');
-      openId = '';
-      return;
-    }
-    openBtn?.setAttribute('aria-expanded', 'false');
-    openId = d.id;
-    openBtn = btn;
-    btn.setAttribute('aria-expanded', 'true');
-    cardBox.replaceChildren(
-      ...cardContent(d),
-      h('button', { class: 'btn small', type: 'button', onclick: () => { cardBox.hidden = true; btn.setAttribute('aria-expanded', 'false'); openId = ''; btn.focus(); } }, t('card.close')),
-    );
-    cardBox.hidden = false;
+
+  // Click/tap: one modal card at a time. Bottom sheet on phones, centred dialog on wide screens.
+  const sheet = h('div', { class: 'sheet paper', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'sheet-title' });
+  const backdrop = h('div', { class: 'backdrop', hidden: true }, sheet);
+  const dialog = { open: false, btn: null as HTMLButtonElement | null };
+
+  // Hover preview (mouse only): exists exactly while the pointer is over a drop and never takes the pointer.
+  const peek = h('div', { class: 'peek paper', 'aria-hidden': 'true', hidden: true });
+  let suppress: HTMLElement | null = null; // after closing the dialog: no preview until the pointer leaves
+  const hidePeek = () => (peek.hidden = true);
+  const showPeek = (d: Drop, btn: HTMLElement) => {
+    if (dialog.open || suppress === btn) return;
+    peek.replaceChildren(...cardContent(d, { link: false, image: false }));
+    peek.hidden = false;
+    const r = btn.getBoundingClientRect();
+    const pw = Math.min(300, window.innerWidth - 24);
+    peek.style.width = pw + 'px';
+    peek.style.left = Math.max(12, Math.min(window.innerWidth - pw - 12, r.left + r.width / 2 - pw / 2)) + 'px';
+    const ph = peek.offsetHeight;
+    const below = r.bottom + 8;
+    peek.style.top = (below + ph < window.innerHeight - 90 ? below : Math.max(12, r.top - ph - 8)) + 'px';
   };
+
+  const close = () => {
+    if (!dialog.open) return;
+    dialog.open = false;
+    backdrop.hidden = true;
+    const b = dialog.btn;
+    dialog.btn = null;
+    if (b) {
+      b.setAttribute('aria-expanded', 'false');
+      suppress = b;
+      b.focus({ preventScroll: true });
+    }
+  };
+  const open = (d: Drop, btn: HTMLButtonElement) => {
+    hidePeek();
+    dialog.btn?.setAttribute('aria-expanded', 'false');
+    const content = cardContent(d);
+    content.find((el) => el.tagName === 'H3')?.setAttribute('id', 'sheet-title');
+    const closeBtn = h('button', { class: 'btn small', type: 'button' }, t('card.close'));
+    closeBtn.addEventListener('click', close);
+    sheet.replaceChildren(h('div', { class: 'sheet-body' }, ...content), h('div', { class: 'sheet-actions' }, closeBtn));
+    dialog.open = true;
+    dialog.btn = btn;
+    btn.setAttribute('aria-expanded', 'true');
+    backdrop.hidden = false;
+    closeBtn.focus({ preventScroll: true });
+  };
+  backdrop.addEventListener('click', (e) => {
+    if (e.target === backdrop) close();
+  });
+  const onKey = (e: KeyboardEvent) => {
+    if (!dialog.open) return;
+    if (e.key === 'Escape') close();
+    else if (e.key === 'Tab') {
+      // keep focus inside the dialog
+      const f = [...sheet.querySelectorAll<HTMLElement>('a, button')];
+      if (!f.length) return;
+      const first = f[0];
+      const last = f[f.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  };
+  document.addEventListener('keydown', onKey);
 
   const groups: HTMLElement[] = [];
   let currentGroup: HTMLElement | null = null;
@@ -130,30 +202,44 @@ export function lake(nav: Nav, st: AppState): void {
         type: 'button',
         class: `drop-btn t-${d.type} ${st.played ? (caught ? 'caught' : 'missed') : 'listed'} ${feat && d.featured ? 'feat' : ''}`,
         'aria-expanded': 'false',
-        'aria-controls': 'lake-card',
+        'aria-haspopup': 'dialog',
       },
       h('span', { class: 'gem', 'aria-hidden': 'true' }),
       h('span', { class: 'drop-label' }, dropName(d)),
       status ? h('span', { class: 'visually-hidden' }, `, ${status}`) : null,
     ) as HTMLButtonElement;
-    btn.addEventListener('click', () => open(d, btn, true));
+    btn.addEventListener('click', () => open(d, btn));
     btn.addEventListener('pointerenter', (e) => {
-      if ((e as PointerEvent).pointerType === 'mouse') open(d, btn, false);
+      if ((e as PointerEvent).pointerType === 'mouse' && canHover()) showPeek(d, btn);
+    });
+    btn.addEventListener('pointerleave', () => {
+      hidePeek();
+      if (suppress === btn) suppress = null;
     });
     currentGroup!.append(h('li', {}, btn));
   }
 
-  mount(
+  const scroller = h('div', { class: 'scroll lake-scroll' }, h('div', { class: 'lake-inner' }, ...groups));
+  scroller.addEventListener('scroll', hidePeek, { passive: true });
+  const panel = mount(
     'lake',
     h('header', { class: 'lake-head' },
       h('h2', {}, t('lake.title')),
       h('p', { class: 'lake-sum' }, st.played ? t('lake.summary', { caught: st.caught.size, total }) : t('lake.summaryList', { total })),
       h('p', { class: 'lake-hint' }, t('lake.hint')),
     ),
-    h('div', { class: 'scroll lake-scroll' }, ...groups),
-    cardBox,
+    scroller,
     h('footer', { class: 'bar' }, h('button', { class: 'btn primary', type: 'button', onclick: () => nav.go('support') }, t('lake.continue'))),
+    peek,
+    backdrop,
   );
+  // drop the global key handler once this screen is replaced
+  new MutationObserver((_, obs) => {
+    if (!panel.isConnected) {
+      document.removeEventListener('keydown', onKey);
+      obs.disconnect();
+    }
+  }).observe(root(), { childList: true });
 }
 
 // ---------- 7. Doha support corner ----------
@@ -302,9 +388,11 @@ export function form(nav: Nav, st: AppState): void {
     phone,
     field('email', 'email', 'email', t('form.email'), { inputmode: 'email', spellcheck: 'false', dir: 'ltr' }),
     field('instagram', 'text', 'username', t('form.instagram'), { dir: 'ltr', placeholder: t('form.instagramPlaceholder'), autocapitalize: 'none', spellcheck: 'false' }),
-    h('div', { class: 'consent' }, consent,
-      h('label', { for: 'f-consent' }, t('form.consent'), ' ', h('a', { href: '/aydinlatma.html', target: '_blank', rel: 'noopener' }, t('form.privacy'))),
+    h('div', { class: 'consent' },
+      h('label', { class: 'cbox', for: 'f-consent' }, consent),
+      h('label', { for: 'f-consent' }, t('form.consent')),
     ),
+    h('p', { class: 'privacy' }, h('a', { href: '/aydinlatma.html', target: '_blank', rel: 'noopener' }, t('form.privacy'))),
     honeypot,
     tsBox,
     err,

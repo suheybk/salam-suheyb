@@ -85,7 +85,18 @@ export function resetYear(): void {
 export function subtitle(text: string, ms = 2200, cls = ''): void {
   const line = h('p', { class: `sub ${cls}`.trim() }, text);
   subs.append(line);
-  while (subs.children.length > 2) subs.firstElementChild?.remove();
+  while (subs.children.length > 4) {
+    const old = subs.firstElementChild as HTMLElement;
+    if (import.meta.env.DEV && !old.classList.contains('out')) {
+      const w = window as unknown as { __subEvicted?: string[] };
+      (w.__subEvicted ??= []).push(old.textContent || '');
+    }
+    old.remove();
+  }
+  if (import.meta.env.DEV) {
+    const w = window as unknown as { __subShown?: string[] };
+    (w.__subShown ??= []).push(text);
+  }
   window.setTimeout(() => {
     line.classList.add('out');
     window.setTimeout(() => line.remove(), 300);
@@ -102,8 +113,15 @@ export function setHint(on: boolean): void {
 }
 
 // ---------- cards ----------
-export function cardContent(d: Drop, opts: { link?: boolean } = {}): HTMLElement[] {
-  const parts: HTMLElement[] = [h('h3', { class: 'card-name' }, dropName(d))];
+export function cardContent(d: Drop, opts: { link?: boolean; image?: boolean } = {}): HTMLElement[] {
+  const parts: HTMLElement[] = [];
+  if (d.image && opts.image !== false) {
+    // created only when the card opens, so the picture is never part of the first screen
+    const img = h('img', { class: 'card-img', src: `/img/drops/${d.image}`, alt: '', decoding: 'async', width: '480', height: '252' }) as HTMLImageElement;
+    img.addEventListener('error', () => img.remove());
+    parts.push(img);
+  }
+  parts.push(h('h3', { class: 'card-name' }, dropName(d)));
   if (d.soon) parts.push(h('p', { class: 'card-soon' }, t('card.soon')));
   const when = dropWhen(d);
   if (when) parts.push(h('p', { class: 'card-when' }, when));
@@ -117,7 +135,7 @@ export function cardContent(d: Drop, opts: { link?: boolean } = {}): HTMLElement
 
 /** Small in-game card: the clock keeps running; closes after 4 s or on an outside tap. */
 export function showMini(d: Drop, x: number, lakeTop: number): void {
-  mini.replaceChildren(...cardContent(d));
+  mini.replaceChildren(...cardContent(d, { image: false }));
   mini.hidden = false;
   const w = Math.min(280, window.innerWidth - 32);
   const left = Math.max(16, Math.min(window.innerWidth - w - 16, x - w / 2));
@@ -137,7 +155,6 @@ export function hideMini(): void {
 // ---------- 123 → "2 dk 3 sn" → 2:3 ----------
 export function transform(onReady: () => void): void {
   hideMini();
-  clearSubtitles();
   setHint(false);
   setRing(0);
   document.body.classList.add('transforming');

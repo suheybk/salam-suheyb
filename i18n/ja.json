@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "1998年からのすべてを、一滴ずつ、123秒で。タップして湖へ集めよう。"
+    "description": "1987年からのすべてを、一滴ずつ、123秒で。タップして湖へ集めよう。"
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "1998年から私がつくってきたものが、123秒の雨になって降る。触れたものを湖に集めよう。",
+    "tagline": "1987年から私がつくってきたものが、123秒の雨になって降る。触れたものを湖に集めよう。",
     "start": "はじめる",
     "skip": "ゲームを飛ばして一覧を見る",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "西暦{g}年、ヒジュラ暦{h}年"
   },
   "era": {
-    "kokler": "ルーツ、1998–2009",
+    "kokler": "ルーツ、1987–2009",
     "atolye": "工房と組織、2010–2022",
     "urunler": "プロダクト、2022–2026",
     "saganak": "2026年の土砂降り",
@@ -47,7 +47,10 @@
     "ref": "雌牛章 2:3",
     "source": "訳：三田了一（quran.com）",
     "arabicSource": "アラビア語原文：Tanzil プロジェクト、tanzil.net（ウスマーン体）",
-    "continue": "つづける"
+    "continue": "つづける",
+    "reciter": "読誦：Saud Al-Shuraim",
+    "listen": "聞く",
+    "replay": "もう一度聞く"
   },
   "lake": {
     "title": "湖",

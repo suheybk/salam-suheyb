@@ -4,11 +4,11 @@
   },
   "meta": {
     "title": "Damlaya Damlaya",
-    "description": "Alles, was seit 1998 entstanden ist, Tropfen für Tropfen, in 123 Sekunden. Tippe sie in den See."
+    "description": "Alles, was seit 1987 entstanden ist, Tropfen für Tropfen, in 123 Sekunden. Tippe sie in den See."
   },
   "opening": {
     "title": "Damlaya Damlaya",
-    "tagline": "Alles, was ich seit 1998 gemacht habe, regnet in 123 Sekunden herab. Sammle die, die du berührst, im See.",
+    "tagline": "Alles, was ich seit 1987 gemacht habe, regnet in 123 Sekunden herab. Sammle die, die du berührst, im See.",
     "start": "Starten",
     "skip": "Spiel überspringen, Liste ansehen",
     "byline": "Suheyb Karaman"
@@ -28,7 +28,7 @@
     "yearLabel": "Jahr {g}, Hidschra {h}"
   },
   "era": {
-    "kokler": "Wurzeln, 1998–2009",
+    "kokler": "Wurzeln, 1987–2009",
     "atolye": "Werkstatt und Institutionen, 2010–2022",
     "urunler": "Produkte, 2022–2026",
     "saganak": "Der Platzregen 2026",
@@ -47,7 +47,10 @@
     "ref": "Al-Baqara 2:3",
     "source": "Übersetzung: A. S. F. Bubenheim und N. Elyas (Tanzil.net)",
     "arabicSource": "Arabischer Text: Tanzil-Projekt, tanzil.net (uthmanische Schrift)",
-    "continue": "Weiter"
+    "continue": "Weiter",
+    "reciter": "Rezitation: Saud Al-Shuraim",
+    "listen": "Anhören",
+    "replay": "Erneut anhören"
   },
   "lake": {
     "title": "Der See",

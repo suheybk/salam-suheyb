@@ -7,7 +7,7 @@ function audioManifest(): Plugin {
   const list = () => {
     try {
       return readdirSync(fileURLToPath(new URL("./public/audio", import.meta.url)))
-        .filter((f) => f.toLowerCase().endsWith('.mp3'))
+        .filter((f) => f.toLowerCase().endsWith('.mp3') && !f.startsWith('quran-'))
         .map((f) => f.slice(0, -4))
         .sort();
     } catch {
