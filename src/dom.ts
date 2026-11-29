@@ -33,6 +33,8 @@ export function $(sel: string): HTMLElement {
 }
 
 export const reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+// dev-only: ?reduced=1 forces the reduced-motion path for testing
+const forceReduced = import.meta.env.DEV && new URLSearchParams(location.search).get('reduced') === '1';
 export function isReduced(): boolean {
-  return !!reducedMotion?.matches;
+  return forceReduced || !!reducedMotion?.matches;
 }

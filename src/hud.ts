@@ -38,7 +38,7 @@ export function initHud(): void {
   mini = $('#mini');
   const app = $('#app');
   eraEl = h('div', { class: 'era-card', 'aria-hidden': 'true' });
-  label = h('div', { class: 'drop-label', 'aria-hidden': 'true', dir: 'auto', hidden: true });
+  label = h('div', { class: 'loupe-name', 'aria-hidden': 'true', hidden: true });
   ghosts = h('div', { class: 'ghosts', 'aria-hidden': 'true' });
   const bars = h('div', { class: 'letterbox-bars', 'aria-hidden': 'true' }, h('span', { class: 'lb-top' }), h('span', { class: 'lb-bottom' }));
   app.insertBefore(bars, $('.topbar'));
@@ -242,7 +242,7 @@ export function measureDropLabel(text: string): number {
   const hit = radiusCache.get(key);
   if (hit) return hit;
   if (!measure) {
-    measure = h('div', { class: 'drop-label measure', 'aria-hidden': 'true' });
+    measure = h('div', { class: 'loupe-name measure', 'aria-hidden': 'true' });
     document.body.append(measure);
   }
   measure.textContent = text;
@@ -268,6 +268,8 @@ export function setDropLabel(text: string | null, x: number, y: number, r: numbe
     labelText = text;
     label.textContent = text;
     label.lang = document.documentElement.lang;
+    // the page direction, so mixed names (Latin + Arabic punctuation) order correctly in RTL
+    label.dir = document.documentElement.dir || 'ltr';
   }
   label.hidden = false;
   const w = Math.round(r * 1.5);

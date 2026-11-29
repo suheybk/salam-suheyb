@@ -91,7 +91,7 @@ const LOOKS: Record<string, Look> = {
     lightDir: [-0.2, 0.04, -1], lightCol: '#ffc888', spec: 1.1, gold: 0.75, wave: 0.55,
   },
   atolye: {
-    zen: '#14305a', mid: '#41659a', hor: '#a7bacb', sunDir: [0.5, 0.26, -1], sunCol: '#fff0d2', sunGlow: 0.5, sunDisk: 0.9, haze: 0.28,
+    zen: '#14305a', mid: '#41659a', hor: '#a7bacb', sunDir: [0.5, 0.26, -1], sunCol: '#fff0d2', sunGlow: 0.42, sunDisk: 0.5, haze: 0.25,
     moon: 0, stars: 0, cloud: 0.52, cloudCol: '#647d9e', cloudLit: '#f6f1e8', mistCol: '#8ea2b8', mist: 0.4,
     sil: '#121c33', fog: '#6f88a6', rim: '#fff2d8', streak: '#e2ebf4', rain: 0.3, deep: '#12304e',
     lightDir: [0.5, 0.26, -1], lightCol: '#fff4dc', spec: 0.8, gold: 0.5, wave: 0.7,
@@ -757,8 +757,22 @@ class Cinema implements SceneRenderer {
     return [d.x * dist, dz * dist];
   }
 
+  /** on the quiet screens a single drop now and then rings the still lake */
+  private ambient: { x: number; z: number; t0: number }[] = [];
+  private nextAmbient = 0;
+
   private fillRipples(f: FrameState, pitch: number, tanH: number, groundD: number): void {
     let n = 0;
+    if (f.mode !== 'rain' && !f.reduced) {
+      if (f.now > this.nextAmbient) {
+        const k = (f.now * 0.6180339) % 1;
+        const p = this.toWater(this.w * (0.15 + 0.7 * k), groundD + (this.h - groundD) * (0.15 + 0.5 * ((k * 7.31) % 1)), pitch, tanH);
+        if (p) this.ambient.push({ x: p[0], z: p[1], t0: f.now });
+        this.nextAmbient = f.now + 2.6 + 2.4 * ((k * 3.7) % 1);
+      }
+      this.ambient = this.ambient.filter((a) => f.now - a.t0 < 2.6);
+      for (const a of this.ambient) if (n < 4) this.rip[n++].set(a.x, a.z, f.now - a.t0, 0.7);
+    }
     for (let k = f.ripples.length - 1; k >= 0 && n < 12; k--) {
       const rp = f.ripples[k];
       if (rp.kind === 'air') continue;

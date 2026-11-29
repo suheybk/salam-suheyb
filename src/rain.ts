@@ -141,7 +141,12 @@ export class Rain {
     this.resize();
     if (old.canvas !== r.canvas) {
       r.canvas.hidden = false;
-      old.canvas.hidden = true;
+      // the new painter fades in over the old frame (no dip to black); a fallback is immediate
+      const hide = () => {
+        if (this.renderer !== old) old.canvas.hidden = true;
+      };
+      if (r.kind === 'gl') window.setTimeout(hide, 1300);
+      else hide();
     }
     if (old.kind !== r.kind) old.dispose();
   }

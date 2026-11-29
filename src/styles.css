@@ -484,7 +484,7 @@ body.loupe .era-card.on {
 }
 
 /* the name written inside a magnified drop (real text: every script, RTL, wraps) */
-.drop-label {
+.loupe-name {
   position: absolute;
   z-index: 16;
   left: 0;
@@ -502,7 +502,7 @@ body.loupe .era-card.on {
   will-change: transform, opacity;
 }
 
-.drop-label.measure {
+.loupe-name.measure {
   visibility: hidden;
   transform: none;
   left: -9999px;
