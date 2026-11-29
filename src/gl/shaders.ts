@@ -397,7 +397,8 @@ void main(){
   else if (kind < 1.5) { float m = aB.x; c.y -= mix(17.0, r * 0.55, m); half_ = mix(vec2(10.0, 26.0), vec2(r * 3.6, r * 3.8), m); }
   else if (kind < 5.5) { c.y += r * 0.55; half_ = vec2(r * 2.2, r * 2.8); flip = vec2(1.0, 1.0); }
   else if (kind > 9.5 && kind < 14.0) { half_ = vec2(r * 4.0, r * 4.6); }
-  else if (kind > 19.5 && kind < 21.0) { half_ = vec2(r * 2.0 + 8.0, r * 2.0 + 26.0); c.y += 10.0; }
+  else if (kind > 19.5 && kind < 20.5) { half_ = vec2(r * 2.0 + 8.0, r * 2.0 + 26.0); c.y += 10.0; }
+  else if (kind > 20.5 && kind < 21.5) { half_ = vec2(r * 2.6, r * 3.4); c.y -= r * 1.1; }
   else if (kind > 29.5 && kind < 30.5) { float top = aB.x; c = vec2(aA.x, (top + aA.y) * 0.5); half_ = vec2(r * 1.8, max(10.0, (aA.y - top) * 0.5 + 24.0)); }
   else if (kind > 30.5 && kind < 31.5) { c = (aA.xy + aB.xy) * 0.5; half_ = abs(aB.xy - aA.xy) * 0.5 + vec2(aA.z * 4.0 + 6.0); }
   else if (kind > 39.5) { half_ = vec2(r * 1.6, r * 0.8); }
@@ -438,8 +439,24 @@ void shadeAll(){
   float kind = vA.w; float r = vA.z; float mag = vB.x; float alpha = vB.y; float seed = vB.z; float fly = vB.w;
   vec2 p = vP;
 
+  // ---- spray of the downpour on the lake: a ring flattening on the water, three beads thrown up ----
+  if (kind > 20.5 && kind < 21.5) {
+    float k = mag;
+    vec2 v = (vPix - vA.xy) / r;
+    float d = length(v * vec2(1.0, 2.6));
+    float ring = exp(-sq((d - (0.4 + 1.6 * k)) / 0.22)) * (1.0 - k);
+    float beads = 0.0;
+    for (int i = 0; i < 3; i++) {
+      float a = (float(i) - 1.0) * 0.55;
+      vec2 q = vec2(sin(a) * 1.1 * k, -(2.4 * k - 2.4 * k * k));
+      beads += exp(-dot(v - q, v - q) / 0.05) * (1.0 - k * k);
+    }
+    gl_FragColor = vec4(vec3(0.85, 0.92, 1.0) * (ring * 0.45 + beads * 0.6) * alpha, 0.0);
+    return;
+  }
+
   // ---- catch splash: water, not a gear — two thin rings opening, a soft flash, a few beads falling ----
-  if (kind > 19.5 && kind < 21.0) {
+  if (kind > 19.5 && kind < 20.5) {
     float k = mag;
     vec2 v = vPix - vA.xy;
     v.y *= 1.0 + 0.25 * k; // the rings flatten a little as they open
@@ -638,12 +655,20 @@ void main(){
 
 export const finalFrag = /* glsl */ `
 ${HASH}
-uniform sampler2D tMain; uniform sampler2D tBloom; uniform float uBloom; uniform float uTime;
-uniform float uVignette; uniform float uGrain; uniform float uFade; uniform vec2 uRes; uniform float uLift;
+uniform sampler2D tMain; uniform sampler2D tBloom; uniform sampler2D tNoise; uniform float uBloom; uniform float uTime;
+uniform float uVignette; uniform float uGrain; uniform float uFade; uniform vec2 uRes; uniform float uLift; uniform float uPaper;
 varying vec2 vUv;
 void main(){
   vec3 c = texture2D(tMain, vUv).rgb;
   c += texture2D(tBloom, vUv).rgb * uBloom;
+  // the page: a still paper fibre over the whole frame (it does not crawl like film grain),
+  // warmer and a touch darker toward the margins, as on an old leaf
+  vec2 pu = vUv * vec2(uRes.x / uRes.y, 1.0) * (uRes.y / 900.0);
+  float fib = texture2D(tNoise, pu * vec2(5.0, 1.6)).b * 0.55 + texture2D(tNoise, pu * vec2(19.0, 7.0)).b * 0.45;
+  c *= 1.0 + (fib - 0.5) * 0.09 * uPaper;
+  vec2 m = abs(vUv - 0.5) * 2.0;
+  float margin = smoothstep(0.72, 1.0, max(m.x, m.y));
+  c = mix(c, c * vec3(1.02, 0.93, 0.78), margin * 0.5 * uPaper);
   // gentle grade: shadows toward manuscript navy, highlights toward paper
   float l = dot(c, vec3(0.299, 0.587, 0.114));
   c = mix(c, c * vec3(0.92, 0.97, 1.08) + vec3(0.0, 0.004, 0.018) * uLift, 1.0 - smoothstep(0.0, 0.35, l));

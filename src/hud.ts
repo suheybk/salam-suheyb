@@ -534,13 +534,17 @@ function buildMorph(): { el: HTMLElement; stage: (n: 1 | 2 | 3) => void } | null
   const preMS = ms.slice(0, iM);
   const mid = ms.slice(iM + 1, iS);
   const postMS = ms.slice(iS + 1);
+  // the glyphs are drawn from data-t (CSS ::before), so the element's text is always exactly
+  // what is read at that stage: "123 sn", then "2 dk 3 sn", then "2:3"
   const segs: HTMLElement[] = [];
   const seg = (text: string, stages: number[], cls = '') => {
-    const s = h('span', { class: `seg ${stages.map((n) => 'u' + n).join(' ')} ${cls}`.trim() }, text);
+    const s = h('span', { class: `seg ${stages.map((n) => 'u' + n).join(' ')} ${cls}`.trim(), 'data-t': text, 'aria-hidden': 'true' });
     segs.push(s);
     return s;
   };
-  const keep = (text: string) => h('span', { class: 'digit' }, text);
+  const keep = (text: string) => h('span', { class: 'digit', 'data-t': text, 'aria-hidden': 'true' });
+  const said = h('span', { class: 'visually-hidden' });
+  const texts: Record<number, string> = { 1: t('transform.seconds', { n: 123 }), 2: t('transform.minSec', { m: 2, s: 3 }), 3: '2:3' };
   const parts = [
     sec[0] ? seg(sec[0], [1]) : null,
     preMS ? seg(preMS, [2]) : null,
@@ -551,10 +555,11 @@ function buildMorph(): { el: HTMLElement; stage: (n: 1 | 2 | 3) => void } | null
     keep('3'),
     ...(sec[1] === postMS ? [sec[1] ? seg(sec[1], [1, 2]) : null] : [sec[1] ? seg(sec[1], [1]) : null, postMS ? seg(postMS, [2]) : null]),
   ].filter(Boolean) as HTMLElement[];
-  const el = h('bdi', { dir: 'ltr', class: 'morph s1' }, ...parts);
+  const el = h('bdi', { dir: 'ltr', class: 'morph s1' }, said, ...parts);
   return {
     el,
     stage(n) {
+      said.textContent = texts[n];
       el.classList.remove('s1', 's2', 's3');
       el.classList.add('s' + n);
       // each opening segment gets its own measured width, so the digits glide instead of jumping

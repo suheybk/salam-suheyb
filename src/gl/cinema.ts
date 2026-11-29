@@ -119,10 +119,9 @@ const LOOKS: Record<string, Look> = {
     zen: '#040b1c', mid: '#0d1c38', hor: '#2b3d63', sunDir: [0, -1, 0], sunCol: '#000000', sunGlow: 0, sunDisk: 0, haze: 0,
     moon: 1, stars: 1, cloud: 0.12, cloudCol: '#0e1a30', cloudLit: '#4a5a80', mistCol: '#2a3a5a', mist: 0.38,
     sil: '#03060e', fog: '#1a2846', rim: '#9fb0dd', streak: '#d8e2f4', rain: 0, deep: '#040a16',
-    lightDir: [0.3, 0.16, -1], lightCol: '#e4eaff', spec: 1.25, gold: 0.6, wave: 0.14,
+    lightDir: [-0.3, 0.3, -1], lightCol: '#d8e0f6', spec: 0.42, gold: 0.6, wave: 0.14,
   },
 };
-const MOON_DIR = new Vector3(0.15, 0.55, -1).normalize();
 
 const CAM_H = 2.2;
 const SHORE = 40;
@@ -234,6 +233,10 @@ class Cinema implements SceneRenderer {
   private rip: Vector4[] = Array.from({ length: 12 }, () => new Vector4());
   private flash = 0;
   private nextFlash = 6;
+  private moonDir = new Vector3(0.15, 0.55, -1).normalize();
+  private moonLight = new Vector3();
+  /** the current era-blended rain amount (0..1), for the spray on the lake */
+  private rainNow = 0;
   private lastEraIdx = -1;
 
   constructor(
@@ -270,7 +273,7 @@ class Cinema implements SceneRenderer {
       uniforms: {
         uZen: { value: new Color() }, uMid: { value: new Color() }, uHor: { value: new Color() },
         uSunDir: { value: new Vector3() }, uSunCol: { value: new Color() }, uSunGlow: { value: 0 }, uSunDisk: { value: 0 }, uHaze: { value: 0 },
-        uMoonDir: { value: MOON_DIR }, uMoon: { value: 0 }, uFlash: g.uFlash, uTint: { value: new Color(1, 1, 1) },
+        uMoonDir: { value: this.moonDir }, uMoon: { value: 0 }, uFlash: g.uFlash, uTint: { value: new Color(1, 1, 1) },
       },
       vertexShader: S.skyVert,
       fragmentShader: S.skyFrag,
@@ -364,7 +367,7 @@ class Cinema implements SceneRenderer {
     this.bgScene.add(veil);
 
     // rain streaks in depth
-    const NSTREAK = 1800;
+    const NSTREAK = 3000;
     this.streakGeo = new InstancedBufferGeometry();
     const quad = new PlaneGeometry(1, 1);
     this.streakGeo.index = quad.index;
@@ -458,8 +461,8 @@ class Cinema implements SceneRenderer {
     });
     this.final = new ShaderMaterial({
       uniforms: {
-        tMain: { value: null }, tBloom: { value: null }, uBloom: { value: 0.9 }, uTime: { value: 0 }, uVignette: { value: 0.55 },
-        uGrain: { value: 0.035 }, uFade: { value: 0 }, uRes: { value: [1, 1] }, uLift: { value: 1 },
+        tMain: { value: null }, tBloom: { value: null }, tNoise: g.tNoise, uBloom: { value: 0.9 }, uTime: { value: 0 }, uVignette: { value: 0.55 },
+        uGrain: { value: 0.035 }, uFade: { value: 0 }, uRes: { value: [1, 1] }, uLift: { value: 1 }, uPaper: { value: 1 },
       },
       vertexShader: S.screenVert,
       fragmentShader: S.finalFrag,
@@ -613,8 +616,9 @@ class Cinema implements SceneRenderer {
     (vu.uLit.value as Color).copy(L.hor).lerp(L.cloudLit, 0.35);
 
     // ---- the end: rain gone, the camera settles on the lake, stars come out ----
+    // (the horizon settles below the grown dial: dial centre at 36% of the height)
     const endK = f.mode === 'after' && f.endAt ? ease((f.now - f.endAt) / (reduced ? 0.01 : 4.5)) : 0;
-    const groundD = f.ground + (this.h * 0.6 - f.ground) * endK;
+    const groundD = f.ground + (Math.max(this.h * 0.64, this.h * 0.36 + 150) - f.ground) * endK;
 
     // ---- camera: pitch so the shoreline sits on the engine's ground line; world drifts ----
     const tanH = Math.tan((FOV * Math.PI) / 360);
@@ -625,6 +629,15 @@ class Cinema implements SceneRenderer {
     this.camera.position.set(0, CAM_H, 0);
     this.camera.rotation.set(pitch, 0, 0);
     this.camera.updateMatrixWorld();
+    // the moon is composed on screen, not in the world: upper left, clear of the dial, the year,
+    // the closing line and the letterbox, on every aspect ratio
+    {
+      const mx = this.w * (this.w < 700 ? 0.19 : 0.25);
+      const my = Math.max(this.h * 0.09 + 46, this.h * 0.165);
+      const nx = (mx / this.w) * 2 - 1;
+      const ny = 1 - (my / this.h) * 2;
+      this.moonDir.set(nx * tanH * (this.w / this.h), ny * tanH, -1).normalize().applyQuaternion(this.camera.quaternion);
+    }
     if (reduced) {
       this.world.position.set(-this.drift((ERAS[i].start + ERAS[i].end) / 2), 0, 0);
     } else if (f.mode === 'rain') {
@@ -658,7 +671,9 @@ class Cinema implements SceneRenderer {
     su.uSunGlow.value = L.sunGlow;
     su.uSunDisk.value = L.sunDisk;
     su.uHaze.value = L.haze;
-    su.uMoon.value = L.moon;
+    // the moon belongs to the still sky only: it appears with that scenery, under the mist
+    const moonOn = ERAS[i].id === 'son' ? 1 : 0;
+    su.uMoon.value = moonOn;
     (su.uTint.value as Color).setRGB(1 + sa * 0.25, 1 + sa * 0.06, 1 - sa * 0.15);
     this.stars.uniforms.uStars.value = Math.min(1.3, L.stars + endK * 0.3);
     this.clouds.uniforms.uAmt.value = L.cloud;
@@ -684,7 +699,8 @@ class Cinema implements SceneRenderer {
     cu.uTime.value = ambient;
     cu.uWave.value = L.wave * (1 - endK * 0.7) * (reduced ? 0.6 : 1);
     cu.uRainAmt.value = reduced ? 0 : L.rain * (f.held ? 0 : 1) * (1 - endK);
-    (cu.uLightDir.value as Vector3).copy(L.lightDir);
+    // under the moon, the water's glitter path leads to the moon itself
+    (cu.uLightDir.value as Vector3).copy(this.moonLight.copy(L.lightDir).lerp(this.moonDir, Math.min(1, L.moon) * moonOn).normalize());
     (cu.uLightCol.value as Color).copy(L.lightCol);
     cu.uSpec.value = L.spec;
     (cu.uDeep.value as Color).copy(L.deep);
@@ -696,7 +712,8 @@ class Cinema implements SceneRenderer {
 
     const qs = QUALITY[this.q];
     const rainAmt = reduced ? 0 : L.rain;
-    const count = Math.round(1800 * qs.streaks * Math.min(1, rainAmt));
+    // sparse early years, a real downpour in 2026 (unnamed rain: the named drops stay few by design)
+    const count = Math.round(3000 * qs.streaks * Math.pow(Math.min(1, rainAmt), 1.5) * (f.held ? 0.6 : 1));
     this.streakGeo.instanceCount = count;
     if (count > 0) {
       const st = this.streak.uniforms;
@@ -710,6 +727,7 @@ class Cinema implements SceneRenderer {
       r.autoClear = true;
     }
 
+    this.rainNow = L.rain;
     this.fillItems(f, groundD, endK);
     const du = this.drops.uniforms;
     du.tBg.value = this.bgRT.texture;
@@ -740,7 +758,7 @@ class Cinema implements SceneRenderer {
       this.blur.uniforms.uDir.value = [0, 1.6 / this.bloomB.height];
       r.setRenderTarget(this.bloomA);
       r.render(this.postScene, this.ortho);
-      fu.uBloom.value = 0.6 + endK * 0.25;
+      fu.uBloom.value = 0.6 - endK * 0.1;
     } else fu.uBloom.value = 0;
 
     // ---- pass 4: to the screen ----
@@ -749,7 +767,7 @@ class Cinema implements SceneRenderer {
     fu.tBloom.value = this.bloomA.texture;
     fu.uTime.value = reduced ? 0 : f.now;
     fu.uVignette.value = 0.5 + endK * 0.25;
-    fu.uGrain.value = f.lowFx ? 0 : 0.03;
+    fu.uGrain.value = f.lowFx ? 0 : 0.022;
     fu.uFade.value = 1;
     fu.uRes.value = [this.w, this.h];
     r.setRenderTarget(null);
@@ -925,6 +943,24 @@ class Cinema implements SceneRenderer {
       const y = -30 + (a.land + 30) * k;
       const above = groundD - y;
       if (above > 0 && above < lakeH * 0.9) push(a.x, groundD + above * 0.92 + 4, a.r * 0.9, 5, 0, (1 - above / (lakeH * 0.9)) * 0.7, a.seed, 0);
+    }
+    // the downpour on the water: little crowns of spray all over the lake (decorative, never touchable)
+    const pour = f.mode === 'rain' && !f.reduced && !f.held ? Math.max(0, (this.rainNow - 0.5) / 0.5) : 0;
+    if (pour > 0) {
+      const N = Math.round(26 * pour * (f.lowFx ? 0.5 : 1));
+      for (let i = 0; i < N; i++) {
+        const rate = 1.3 + ((i * 0.618) % 1) * 1.1;
+        const cyc = f.now * rate + i * 0.377;
+        const k = cyc % 1;
+        const n = Math.floor(cyc);
+        const hx = Math.sin(n * 12.9898 + i * 78.233) * 43758.5453;
+        const hy = Math.sin(n * 39.3468 + i * 11.135) * 24634.6345;
+        const fx = hx - Math.floor(hx);
+        const fy = hy - Math.floor(hy);
+        const y = groundD + 3 + Math.pow(fy, 1.6) * (this.h - groundD - 6);
+        const depthK = 0.5 + (y - groundD) / Math.max(1, this.h - groundD);
+        push(fx * this.w, y, 5 * depthK, 21, k, 0.75 * pour, fy, 0);
+      }
     }
     // catch splashes in the air
     for (const rp of f.ripples) {

@@ -557,6 +557,8 @@ function roots(g: Globals): Era {
   mid.push(ellipse(tx, 78, 1.1, 1.1));
   mid.push(...blocks(-150, 150, 5, 3, 11, 4, 9, [[-48, 48]]).shapes);
   e.group.add(silMesh(mid, g, e, MID, 0.2, 9));
+  // the illuminator's gilt along the sanctuary's skyline
+  e.group.add(goldLines(mid, g, e, MID, 0.3));
   e.group.add(
     glowMesh(
       [
@@ -598,7 +600,12 @@ function ankara(g: Globals): Era {
   mid.push(...b.shapes);
   // the courtyard wall of the mosque is an arcade too
   mid.push(arcade(mx - 26, mx - 15, 0, 5, 2.2, 1.4, 3.4), arcade(mx + 15, mx + 26, 0, 5, 2.2, 1.4, 3.4));
+  // a flagpole in the courtyard
+  mid.push(rect(mx + 22, -14, 0.22, 30));
   e.group.add(silMesh(mid, g, e, MID, 0.28, 8));
+  e.group.add(goldLines(mid, g, e, MID, 0.26));
+  // the one crimson in the daylight: the flag
+  e.group.add(silMesh([poly([[mx + 22.2, 15.8], [mx + 25.6, 15.3], [mx + 25.4, 13.1], [mx + 22.2, 13.5]])], g, e, MID - 0.2, 0.1, 0.1, new Color('#8a2418')));
   // the apartment rows by day: window grids catching the sky
   e.group.add(glowMesh(paneGrid(b.tops, 12, [0.1, 0.13, 0.19], 0.8), g, e, MID));
   const backT: Shape[] = [];
@@ -759,7 +766,7 @@ function downpour(g: Globals): Era {
   mid.push(rect(ax - 1.3, -14, 2.6, 60), ellipse(ax, 47, 5.2, 2.4), rect(ax - 3.6, 44.5, 7.2, 2.5), rect(ax - 0.2, 49, 0.4, 11));
   const b = blocks(-170, 170, 45, 5, 26, 3, 7, [[mx - 18, mx + 18], [ax - 3, ax + 3]]);
   mid.push(...b.shapes);
-  e.group.add(silMesh(mid, g, e, MID, 0.12, 10));
+  e.group.add(silMesh(mid, g, e, MID, 0.12, 10), goldLines(mid, g, e, MID, 0.2));
   const glows = windowsFor(b.tops, 46, 0.3, '#ffc46e');
   glows.push(
     { x: ax, y: 60.3, z: 0.1, size: 1.2, color: W('#ff3b30'), flicker: 0.5 },

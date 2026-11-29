@@ -230,9 +230,10 @@ export class Renderer2D implements SceneRenderer {
     }
     const grad = g.createLinearGradient(x - r, y - r * 2, x + r, y + r);
     if (mag > 0.5) {
-      // magnified: deep glass, so the name written inside stays legible
-      grad.addColorStop(0, d.type === 'big' ? '#5a4318' : d.type === 'grey' ? '#3b3d48' : '#1d3d66');
-      grad.addColorStop(1, '#0a1428');
+      // magnified: clear glass, a shade deeper in the middle where the name is set
+      grad.addColorStop(0, 'rgba(210,232,255,0.42)');
+      grad.addColorStop(0.55, 'rgba(40,70,120,0.5)');
+      grad.addColorStop(1, 'rgba(120,170,230,0.45)');
     } else if (d.type === 'big') {
       grad.addColorStop(0, '#f6d78f');
       grad.addColorStop(1, '#a8741f');
@@ -250,11 +251,10 @@ export class Renderer2D implements SceneRenderer {
     g.arc(x, y, r, 0, Math.PI);
     g.bezierCurveTo(x - r, y - r * 0.6, x - r * 0.35, y - r * 1.2, x, y - r * 2.1);
     g.fill();
-    if (mag > 0.5) {
-      g.strokeStyle = 'rgba(214,170,90,0.9)';
-      g.lineWidth = 1.5;
-      g.stroke();
-    }
+    // an ink hairline holds the edge on bright skies; magnified, a bright rim of light
+    g.strokeStyle = mag > 0.5 ? 'rgba(255,250,236,0.85)' : 'rgba(8,12,24,0.55)';
+    g.lineWidth = mag > 0.5 ? 2 : 1.2;
+    g.stroke();
     g.fillStyle = 'rgba(255,255,255,0.55)';
     g.beginPath();
     g.ellipse(x - r * 0.38, y - r * 0.2 - (mag > 0.5 ? r * 0.35 : 0), r * 0.18, r * 0.36, -0.4, 0, Math.PI * 2);

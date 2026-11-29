@@ -5,6 +5,7 @@ import { ERAS } from './config';
 import site from '../data/site.json';
 import { $, h, ltr, svg } from './dom';
 import { cardContent } from './hud';
+import { corners, divider, icon } from './ornament';
 import { lang, t, upper } from './i18n';
 import { TANZIL_URL, VERSE_ARABIC } from './verse';
 import { mountTurnstile, turnstileEnabled } from './turnstile';
@@ -60,33 +61,65 @@ export function opening(nav: Nav): void {
   );
 }
 
-// ---------- 5. verse card ----------
+// ---------- 5. verse card: an illuminated page over the night lake ----------
+/** the medallion that carries the 2:3 from the dial into the page */
+function medallion(): HTMLElement {
+  const ticks: SVGElement[] = [];
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    ticks.push(svg('line', { x1: (50 + Math.cos(a) * 41).toFixed(2), y1: (50 + Math.sin(a) * 41).toFixed(2), x2: (50 + Math.cos(a) * (i % 2 ? 43 : 44.5)).toFixed(2), y2: (50 + Math.sin(a) * (i % 2 ? 43 : 44.5)).toFixed(2), class: 'm-tick' }));
+  }
+  return h(
+    'div',
+    { class: 'medallion', 'aria-hidden': 'true' },
+    svg('svg', { viewBox: '0 0 100 100' }, svg('circle', { cx: 50, cy: 50, r: 47, class: 'm-face' }), svg('circle', { cx: 50, cy: 50, r: 38.5, class: 'm-ring' }), ...ticks) as unknown as Node,
+    ltr('2:3', 'm-text'),
+  );
+}
+
 export function verse(nav: Nav, from: DOMRect | null = null): void {
-  void from;
-  const listenBtn = h('button', { class: 'btn small listen', type: 'button' }) as HTMLButtonElement;
+  const listenBtn = h('button', { class: 'btn ghost small listen', type: 'button' }) as HTMLButtonElement;
+  const listenLabel = h('span', {}, t('verse.listen'));
+  listenBtn.append(icon('listen') as unknown as Node, listenLabel);
   const play = (force: boolean) => {
     void playRecitation(force).then((ok) => {
-      if (ok) listenBtn.textContent = t('verse.replay');
+      if (ok) listenLabel.textContent = t('verse.replay');
     });
   };
-  listenBtn.textContent = t('verse.listen');
   listenBtn.addEventListener('click', () => play(true));
-  onRecitationEnd(() => (listenBtn.textContent = t('verse.replay')));
+  onRecitationEnd(() => (listenLabel.textContent = t('verse.replay')));
   const audioRow = h('div', { class: 'recite' }, listenBtn, h('span', { class: 'source' }, t('verse.reciter')));
   if (!recitationAvailable()) audioRow.hidden = true;
+  const med = medallion();
   mount(
     'verse',
-    h('article', { class: 'paper card-verse scroll' },
+    h('article', { class: 'panel night card-verse scroll' },
+      corners(),
+      med,
       h('h2', { class: 'visually-hidden' }, t('verse.title')),
       h('p', { class: 'arabic', lang: 'ar', dir: 'rtl' }, VERSE_ARABIC),
-      audioRow,
+      divider(),
       h('p', { class: 'meal' }, t('verse.translation')),
       h('p', { class: 'ref' }, refText()),
-      h('p', { class: 'source' }, t('verse.source')),
-      h('p', { class: 'source' }, h('a', { href: TANZIL_URL, target: '_blank', rel: 'noopener' }, t('verse.arabicSource'))),
-      h('button', { class: 'btn primary', type: 'button', onclick: () => nav.go('lake') }, t('verse.continue')),
+      audioRow,
+      h('div', { class: 'sources' },
+        h('p', { class: 'source' }, t('verse.source')),
+        h('p', { class: 'source' }, h('a', { href: TANZIL_URL, target: '_blank', rel: 'noopener' }, t('verse.arabicSource'))),
+      ),
+      h('div', { class: 'actions single' }, h('button', { class: 'btn primary', type: 'button', onclick: () => nav.go('lake') }, t('verse.continue'))),
     ),
   );
+  // the 2:3 that was tapped travels into the medallion (a short glide, then the page opens round it)
+  const text = med.querySelector('.m-text') as HTMLElement | null;
+  if (from && text && !document.body.classList.contains('reduced') && typeof text.animate === 'function') {
+    const to = text.getBoundingClientRect();
+    if (to.width > 0) {
+      const dx = from.left + from.width / 2 - (to.left + to.width / 2);
+      const dy = from.top + from.height / 2 - (to.top + to.height / 2);
+      const s = Math.max(0.5, Math.min(3, from.height / Math.max(1, to.height)));
+      text.animate([{ transform: `translate(${dx}px, ${dy}px) scale(${s})` }, { transform: 'none' }], { duration: 750, easing: 'cubic-bezier(0.3, 0.7, 0.2, 1)' });
+    }
+  }
   // the 2:3 tap that opened this card is the user gesture; play once unless sound is off
   if (!isMuted()) play(false);
   else stopRainBed(0.2);
@@ -103,7 +136,7 @@ function refText(): HTMLElement {
   return h('span', {}, s.slice(0, i), ltr('2:3'), s.slice(i + 3));
 }
 
-// ---------- 6. lake ----------
+// ---------- 6. lake: the drops resting on the water ----------
 const canHover = () => !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 
 export function lake(nav: Nav, st: AppState): void {
@@ -194,7 +227,7 @@ export function lake(nav: Nav, st: AppState): void {
     if (key !== currentKey) {
       currentKey = key;
       currentGroup = h('ul', { class: 'drop-list' });
-      groups.push(h('h3', { class: 'era-h' }, key === 'featured' ? t('lake.featured') : eraName(d.era)), currentGroup);
+      groups.push(h('h3', { class: 'era-h' }, h('span', {}, key === 'featured' ? t('lake.featured') : eraName(d.era))), currentGroup);
     }
     const caught = st.caught.has(d.id);
     const status = st.played ? (caught ? t('lake.caught') : t('lake.missed')) : '';
@@ -223,12 +256,20 @@ export function lake(nav: Nav, st: AppState): void {
 
   const scroller = h('div', { class: 'scroll lake-scroll' }, h('div', { class: 'lake-inner' }, ...groups));
   scroller.addEventListener('scroll', hidePeek, { passive: true });
+  const legend = st.played
+    ? h('p', { class: 'lake-legend', 'aria-hidden': 'true' },
+        h('span', { class: 'lg caught' }, h('span', { class: 'gem' }), t('lake.caught')),
+        h('span', { class: 'lg missed' }, h('span', { class: 'gem' }), t('lake.missed')),
+      )
+    : null;
   const panel = mount(
     'lake',
     h('header', { class: 'lake-head' },
       h('h2', {}, t('lake.title')),
       h('p', { class: 'lake-sum' }, st.played ? t('lake.summary', { caught: st.caught.size, total }) : t('lake.summaryList', { total })),
+      divider('small'),
       h('p', { class: 'lake-hint' }, t('lake.hint')),
+      legend,
     ),
     scroller,
     h('footer', { class: 'bar' }, h('button', { class: 'btn primary', type: 'button', onclick: () => nav.go('support') }, t('lake.continue'))),
@@ -245,16 +286,28 @@ export function lake(nav: Nav, st: AppState): void {
 }
 
 // ---------- 7. Doha support corner ----------
-const ICONS: Record<PledgeItem, string> = {
-  flight: 'M4 13l7-1 5-8h2l-2 8 5 1 2-3h1l-1 4 1 4h-1l-2-3-5 1 2 8h-2l-5-8-7-1z',
-  hotel: 'M3 20V6h2v8h6V9h8a3 3 0 013 3v8h-2v-3H5v3zM6 10a2 2 0 104 0 2 2 0 00-4 0z',
-  tour: 'M12 2a7 7 0 017 7c0 5-7 13-7 13S5 14 5 9a7 7 0 017-7zm0 4a3 3 0 100 6 3 3 0 000-6z',
-  gift: 'M3 9h18v4H3zM5 13h14v8H5zM11 9h2v12h-2zM12 9c-2-4-6-4-6-1s4 1 6 1zm0 0c2-4 6-4 6-1s-4 1-6 1z',
-};
+const PLEDGE_ICON: Record<PledgeItem, string> = { flight: 'flight', hotel: 'hotel', tour: 'tour', gift: 'gift' };
+
+/** a short status line that floats over the panel's foot (it never takes room in the layout) */
+function toastEl(): { el: HTMLElement; show: (text: string, ms?: number) => void } {
+  const el = h('p', { class: 'toast', role: 'status', 'aria-live': 'polite' });
+  let timer = 0;
+  return {
+    el,
+    show(text, ms = 2000) {
+      el.textContent = text;
+      el.classList.add('on');
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        el.classList.remove('on');
+        window.setTimeout(() => (el.textContent = ''), 300);
+      }, ms);
+    },
+  };
+}
 
 export function support(nav: Nav, st: AppState): void {
-  const toast = h('p', { class: 'toast', role: 'status', 'aria-live': 'polite' });
-  let toastTimer = 0;
+  const toast = toastEl();
   const items: PledgeItem[] = ['flight', 'hotel', 'tour', 'gift'];
   const cont = h('button', { class: 'btn primary', type: 'button', onclick: () => nav.go('form') }, t('support.continue'));
   cont.hidden = st.pledges.size === 0;
@@ -263,12 +316,14 @@ export function support(nav: Nav, st: AppState): void {
     { class: 'pledge-grid' },
     ...items.map((item) => {
       const sel = st.pledges.has(item);
+      const state = h('span', { class: 'pledge-state' }, t('support.selected'));
       const b = h(
         'button',
         { type: 'button', class: `pledge ${sel ? 'on' : ''}`, 'aria-pressed': String(sel) },
-        svg('svg', { viewBox: '0 0 24 24', class: 'pledge-icon', 'aria-hidden': 'true' }, svg('path', { d: ICONS[item] })) as unknown as Node,
+        h('span', { class: 'pledge-check', 'aria-hidden': 'true' }, icon('check') as unknown as Node),
+        icon(PLEDGE_ICON[item], 'pledge-icon') as unknown as Node,
         h('span', { class: 'pledge-label' }, t(`support.${item}`)),
-        h('span', { class: 'pledge-state' }, sel ? t('support.selected') : ''),
+        state,
       );
       b.addEventListener('click', () => {
         const on = !st.pledges.has(item);
@@ -276,7 +331,6 @@ export function support(nav: Nav, st: AppState): void {
         else st.pledges.delete(item);
         b.classList.toggle('on', on);
         b.setAttribute('aria-pressed', String(on));
-        (b.querySelector('.pledge-state') as HTMLElement).textContent = on ? t('support.selected') : '';
         sendPledge(item, on);
         cont.hidden = st.pledges.size === 0;
         if (on) {
@@ -286,13 +340,7 @@ export function support(nav: Nav, st: AppState): void {
           drop.style.top = r.top + 8 + 'px';
           document.body.append(drop);
           window.setTimeout(() => drop.remove(), 1400);
-          toast.textContent = t('support.thanks');
-          toast.classList.add('on');
-          window.clearTimeout(toastTimer);
-          toastTimer = window.setTimeout(() => {
-            toast.classList.remove('on');
-            toast.textContent = '';
-          }, 2000);
+          toast.show(t('support.thanks'));
         }
       });
       return b;
@@ -300,15 +348,24 @@ export function support(nav: Nav, st: AppState): void {
   );
   mount(
     'support',
-    h('div', { class: 'paper support-card' },
+    h('div', { class: 'panel paper support-card scroll' },
+      corners(),
       h('h2', {}, t('support.title')),
-      h('p', { class: 'sub-h' }, t('support.subtitle')),
+      h('p', { class: 'sub-h' }, ltrDates(t('support.subtitle'))),
+      divider(),
       h('p', { class: 'intro' }, t('support.intro')),
       grid,
-      toast,
-      h('div', { class: 'row' }, cont, h('button', { class: 'linkish', type: 'button', onclick: () => nav.go('form') }, t('support.skip'))),
+      h('div', { class: 'row actions' }, cont, h('button', { class: 'linkish', type: 'button', onclick: () => nav.go('form') }, t('support.skip'))),
+      toast.el,
     ),
   );
+}
+
+/** keep number ranges ("31 Ocak – 3 Şubat 2027") in reading order inside any direction */
+function ltrDates(s: string): HTMLElement {
+  const m = /(\d[\d\s.,–-]*\d)/.exec(s);
+  if (!m || document.documentElement.dir !== 'rtl') return h('span', {}, s);
+  return h('span', {}, s.slice(0, m.index), ltr(m[1]), s.slice(m.index + m[1].length));
 }
 
 // ---------- 8. contact form ----------
@@ -354,12 +411,12 @@ export function form(nav: Nav, st: AppState): void {
   const err = h('p', { class: 'form-err', role: 'alert' });
   let token = '';
   let sending = false;
-  const field = (id: string, type: string, autocomplete: string, label: string, extra: Record<string, string> = {}) => {
+  const field = (id: string, type: string, autocomplete: string, label: string, extra: Record<string, string> = {}, cls = '') => {
     const input = h('input', { id: `f-${id}`, name: id, type, autocomplete, value: st.form[id] || '', ...extra }) as HTMLInputElement;
     input.addEventListener('input', () => (st.form[id] = input.value));
-    return h('div', { class: 'field' }, h('label', { for: `f-${id}` }, label), input);
+    return h('div', { class: `field ${cls}`.trim() }, h('label', { for: `f-${id}` }, label), input);
   };
-  const phone = field('phone', 'tel', 'tel', t('form.phone'), { inputmode: 'tel', dir: 'ltr', placeholder: suggestedCode() ? `${suggestedCode()} …` : '' });
+  const phone = field('phone', 'tel', 'tel', t('form.phone'), { inputmode: 'tel', dir: 'ltr', placeholder: suggestedCode() ? `${suggestedCode()} …` : '' }, 'half');
   const phoneInput = phone.querySelector('input')!;
   phoneInput.addEventListener('focus', () => {
     const c = suggestedCode();
@@ -385,20 +442,21 @@ export function form(nav: Nav, st: AppState): void {
   const submit = h('button', { class: 'btn primary', type: 'submit' }, t('form.submit')) as HTMLButtonElement;
 
   const f = h('form', { class: 'contact', novalidate: true },
-    field('name', 'text', 'given-name', t('form.name')),
-    field('city', 'text', 'address-level2', t('form.city')),
-    phone,
-    field('email', 'email', 'email', t('form.email'), { inputmode: 'email', spellcheck: 'false', dir: 'ltr' }),
-    field('instagram', 'text', 'username', t('form.instagram'), { dir: 'ltr', placeholder: t('form.instagramPlaceholder'), autocapitalize: 'none', spellcheck: 'false' }),
-    h('div', { class: 'consent' },
-      h('label', { class: 'cbox', for: 'f-consent' }, consent),
-      h('label', { for: 'f-consent' }, t('form.consent')),
+    h('div', { class: 'fields' },
+      field('name', 'text', 'given-name', t('form.name'), {}, 'full'),
+      field('city', 'text', 'address-level2', t('form.city'), {}, 'half'),
+      phone,
+      field('email', 'email', 'email', t('form.email'), { inputmode: 'email', spellcheck: 'false', dir: 'ltr' }, 'half'),
+      field('instagram', 'text', 'username', t('form.instagram'), { dir: 'ltr', placeholder: t('form.instagramPlaceholder'), autocapitalize: 'none', spellcheck: 'false' }, 'half'),
     ),
-    h('p', { class: 'privacy' }, h('a', { href: '/aydinlatma.html', target: '_blank', rel: 'noopener' }, t('form.privacy'))),
+    h('div', { class: 'consent' },
+      consent,
+      h('label', { for: 'f-consent' }, t('form.consent'), ' ', h('a', { href: '/aydinlatma.html', target: '_blank', rel: 'noopener', class: 'privacy-link' }, t('form.privacy'))),
+    ),
     honeypot,
     tsBox,
     err,
-    h('div', { class: 'row' }, submit, h('button', { class: 'linkish', type: 'button', onclick: () => nav.go('thanks') }, t('form.skip'))),
+    h('div', { class: 'row actions' }, submit, h('button', { class: 'linkish', type: 'button', onclick: () => nav.go('thanks') }, t('form.skip'))),
   ) as HTMLFormElement;
 
   f.addEventListener('submit', async (e) => {
@@ -454,9 +512,11 @@ export function form(nav: Nav, st: AppState): void {
 
   mount(
     'form-screen',
-    h('div', { class: 'paper form-card scroll' },
+    h('div', { class: 'panel paper form-card scroll' },
+      corners(),
       h('h2', {}, t('form.lead')),
       h('p', { class: 'intro' }, st.formFromHunt ? t('form.huntNote') : t('form.hint')),
+      divider(),
       f,
     ),
   );
@@ -477,9 +537,16 @@ function meetingUrl(): string | null {
     return null;
   }
 }
+
+/** a button or link with a line icon before its label */
+function withIcon<T extends HTMLElement>(el: T, name: string, label: string): T {
+  el.append(icon(name) as unknown as Node, h('span', {}, label));
+  return el;
+}
+
 export function thanks(nav: Nav, st: AppState): void {
   const n = st.caught.size;
-  const status = h('p', { class: 'toast', role: 'status', 'aria-live': 'polite' });
+  const toast = toastEl();
   const share = async () => {
     const text = t('thanks.shareText', { n });
     const url = location.origin + '/';
@@ -489,9 +556,7 @@ export function thanks(nav: Nav, st: AppState): void {
         return;
       }
       await navigator.clipboard.writeText(`${text} ${url}`);
-      status.textContent = t('thanks.copied');
-      status.classList.add('on');
-      window.setTimeout(() => status.classList.remove('on'), 2000);
+      toast.show(t('thanks.copied'));
     } catch {
       /* cancelled */
     }
@@ -509,12 +574,12 @@ export function thanks(nav: Nav, st: AppState): void {
       nav.go('form');
       return;
     }
-    status.textContent = t('hunt.noted');
-    status.classList.add('on');
-    window.setTimeout(() => status.classList.remove('on'), 2000);
+    toast.show(t('hunt.noted'));
   };
-  const mk = (kind: 'hunt' | 'private_tour' | 'bursa_tour', label: string, cls: string) => {
-    const b = h('button', { type: 'button', class: cls, 'aria-pressed': String(st.interests.has(kind)) }, label) as HTMLButtonElement;
+  const mk = (kind: 'hunt' | 'private_tour' | 'bursa_tour', label: string, cls: string, ico = '') => {
+    const b = h('button', { type: 'button', class: cls, 'aria-pressed': String(st.interests.has(kind)) }) as HTMLButtonElement;
+    if (ico) withIcon(b, ico, label);
+    else b.textContent = label;
     b.addEventListener('click', () => interest(kind, b));
     return b;
   };
@@ -527,32 +592,38 @@ export function thanks(nav: Nav, st: AppState): void {
     more.hidden = !more.hidden;
     moreBtn.setAttribute('aria-expanded', String(!more.hidden));
   });
+  const meet = meetingUrl();
+  const secondary = [
+    meet ? withIcon(h('a', { class: 'btn', href: meet, target: '_blank', rel: 'noopener noreferrer' }), 'meet', t('thanks.meeting')) : null,
+    st.played ? withIcon(h('button', { class: 'btn', type: 'button', onclick: share }), 'share', t('thanks.share')) : null,
+  ].filter(Boolean) as HTMLElement[];
 
   mount(
     'thanks',
-    h('div', { class: 'paper thanks-card scroll' },
+    h('div', { class: 'panel paper thanks-card scroll' },
+      corners(),
       h('h2', {}, t('thanks.title')),
       h('p', { class: 'intro' }, st.submitted ? t('thanks.body') : t('thanks.bodyAnon')),
+      divider(),
+      // the one primary action: keep in touch
       h('div', { class: 'keep-in-touch' },
         // decorative; created only on this screen, so it never costs the first screen
         h('img', { class: 'avatar', src: '/img/suheyb.jpg', alt: '', width: '56', height: '56', loading: 'lazy', decoding: 'async' }),
         // static vCard; contact details live only in that file
-        h('a', { class: 'btn primary', href: '/suheyb-karaman.vcf', type: 'text/vcard' }, t('thanks.addContact')),
-        meetingUrl() ? h('a', { class: 'btn', href: meetingUrl()!, target: '_blank', rel: 'noopener noreferrer' }, t('thanks.meeting')) : null,
+        withIcon(h('a', { class: 'btn primary', href: '/suheyb-karaman.vcf', type: 'text/vcard' }), 'contact', t('thanks.addContact')),
       ),
-      st.played ? h('button', { class: 'btn', type: 'button', onclick: share }, t('thanks.share')) : null,
-      h('div', { class: 'hunt' },
-        h('h3', {}, t('hunt.title')),
+      secondary.length ? h('div', { class: `actions ${secondary.length === 1 ? 'single' : 'pair'}` }, ...secondary) : null,
+      h('section', { class: 'hunt' },
+        h('div', { class: 'hunt-head' }, icon('hunt', 'hunt-ico') as unknown as Node, h('h3', {}, t('hunt.title'))),
         h('p', { class: 'sub-h' }, t('hunt.subtitle')),
-        mk('hunt', t('hunt.join'), 'btn primary'),
-        moreBtn,
+        h('div', { class: 'hunt-actions' }, mk('hunt', t('hunt.join'), 'btn'), moreBtn),
         more,
       ),
-      status,
-      h('div', { class: 'row end' },
-        h('button', { class: 'btn', type: 'button', onclick: () => nav.again() }, t('thanks.again')),
-        h('a', { class: 'btn ghost', href: 'https://suheybk.com' }, t('thanks.site')),
+      h('div', { class: 'row end actions pair' },
+        withIcon(h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.again() }), 'again', t('thanks.again')),
+        withIcon(h('a', { class: 'btn ghost', href: 'https://suheybk.com' }), 'site', t('thanks.site')),
       ),
+      toast.el,
     ),
   );
 }

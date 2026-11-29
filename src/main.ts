@@ -87,7 +87,8 @@ const rain = new Rain(
       hud.eraCard(i, rain.elapsed - era.start);
     },
     onSpawn(d) {
-      if (d.type === 'last') hud.lastLine(t('rain.lastLine'), 6800);
+      // the closing line has the water to itself, then leaves the last seconds to the drop alone
+      if (d.type === 'last') hud.lastLine(t('rain.lastLine'), 5000);
     },
     onMissed(d) {
       if (d.type === 'grey') {
