@@ -213,64 +213,70 @@ const painters: Record<EraId, Record<LayerName, Painter>> = {
       glow.addColorStop(1, 'rgba(236,180,90,0)');
       g.fillStyle = glow;
       g.fillRect(0, 0, w, ground);
+      blocks(g, w, ground, 33, ground * 0.12, 0.25);
     },
     mid(g, w, ground) {
-      g.strokeStyle = 'rgba(10,15,30,0.85)';
-      g.lineWidth = 10;
-      const aw = Math.min(w * 0.45, 260);
-      const ax = w * 0.5 - aw / 2;
-      const top = ground * 0.18;
+      // the workshop across the water: a stone house, three tall arched windows lit amber
+      const cx = w / 2; // painters get the layer width (screen + 2 margins)
+      const fw = Math.min(w * 0.82, 340);
+      const fh = Math.min(ground * 0.36, fw * 0.62);
+      const x0 = cx - fw / 2;
+      const top = ground - fh;
+      g.fillStyle = '#1b110c';
+      g.fillRect(x0, top, fw, fh + 2);
       g.beginPath();
-      g.moveTo(ax, ground * 0.75);
-      g.lineTo(ax, top + aw / 2);
-      g.quadraticCurveTo(ax, top, w * 0.5, top - aw * 0.08);
-      g.quadraticCurveTo(ax + aw, top, ax + aw, top + aw / 2);
-      g.lineTo(ax + aw, ground * 0.75);
-      g.stroke();
-      g.lineWidth = 3;
+      g.moveTo(x0 - fw * 0.05, top);
+      g.lineTo(x0 + fw * 1.05, top);
+      g.lineTo(x0 + fw * 0.88, top - fh * 0.2);
+      g.lineTo(x0 + fw * 0.12, top - fh * 0.2);
+      g.closePath();
+      g.fill();
       g.beginPath();
-      g.moveTo(w * 0.5, top);
-      g.lineTo(w * 0.5, ground * 0.75);
-      g.stroke();
-      g.fillStyle = SIL;
-      const r = prng(9);
-      for (let s = 0; s < 3; s++) {
-        const y = ground * (0.38 + s * 0.14);
-        g.fillRect(MARGIN, y, w * 0.16, 4);
-        let x = MARGIN + 4;
-        while (x < MARGIN + w * 0.15) {
-          const bw = 4 + r() * 6;
-          const bh = 14 + r() * 16;
-          g.fillRect(x, y - bh, bw, bh);
-          x += bw + 2;
+      g.arc(cx, top - fh * 0.2, fw * 0.08, Math.PI, 0);
+      g.fill();
+      const ww = fw * 0.18;
+      for (const k of [-1, 0, 1]) {
+        const wx = cx + k * fw * 0.31;
+        const sill = ground - fh * 0.1;
+        const apex = top + fh * 0.18;
+        const spring = apex + ww * 0.9;
+        const pane = g.createLinearGradient(0, apex, 0, sill);
+        pane.addColorStop(0, '#c97a32');
+        pane.addColorStop(0.5, k === 0 ? '#f6c46e' : '#e9a656');
+        pane.addColorStop(1, '#8a4a1c');
+        g.fillStyle = pane;
+        g.beginPath();
+        g.moveTo(wx - ww / 2, sill);
+        g.lineTo(wx - ww / 2, spring);
+        g.quadraticCurveTo(wx - ww / 2, apex + ww * 0.2, wx, apex);
+        g.quadraticCurveTo(wx + ww / 2, apex + ww * 0.2, wx + ww / 2, spring);
+        g.lineTo(wx + ww / 2, sill);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(214,170,90,0.6)';
+        g.lineWidth = 1;
+        g.stroke();
+        // shelves and the books on them, seen through the glass
+        g.fillStyle = '#1a0d07';
+        const r = prng(9 + k);
+        for (const sy of [0.45, 0.72]) {
+          const y = apex + (sill - apex) * sy;
+          g.fillRect(wx - ww / 2, y, ww, 2);
+          let bx = wx - ww / 2 + 2;
+          while (bx < wx + ww / 2 - 4) {
+            const bw = 2 + r() * 3;
+            const bh = 6 + r() * 7;
+            g.fillStyle = r() < 0.15 ? '#5a140c' : '#1a0d07';
+            g.fillRect(bx, y - bh, bw, bh);
+            bx += bw + 1;
+          }
         }
+        g.fillStyle = '#140b07';
+        g.fillRect(wx - 1, apex + 4, 2, sill - apex - 4);
       }
     },
     near(g, w, ground) {
-      // workbench edge with a warm lamp
-      const top = ground - 26;
-      const bench = g.createLinearGradient(0, top, 0, ground);
-      bench.addColorStop(0, '#2a1a10');
-      bench.addColorStop(1, NEAR);
-      g.fillStyle = bench;
-      g.fillRect(0, top, w, 28);
-      g.fillStyle = 'rgba(214,170,90,0.35)';
-      g.fillRect(0, top, w, 1.5);
-      const lx = w * 0.7;
-      const glow = g.createRadialGradient(lx + 10, top - 46, 2, lx + 10, top - 46, 90);
-      glow.addColorStop(0, 'rgba(255,200,120,0.5)');
-      glow.addColorStop(1, 'rgba(255,200,120,0)');
-      g.fillStyle = glow;
-      g.fillRect(lx - 90, top - 140, 200, 140);
-      g.fillStyle = NEAR;
-      g.fillRect(lx - 1.5, top - 40, 3, 40);
-      g.beginPath();
-      g.moveTo(lx - 2, top - 40);
-      g.lineTo(lx + 22, top - 58);
-      g.lineTo(lx + 28, top - 46);
-      g.closePath();
-      g.fill();
-      g.fillRect(lx - 10, top - 3, 20, 4);
+      groundStrip(g, w, ground, 8);
     },
   },
   saganak: {
@@ -300,23 +306,53 @@ const painters: Record<EraId, Record<LayerName, Painter>> = {
   bulusmalar: {
     far(g, w, ground) {
       stars(g, w, ground, 20, 52, 0.3);
+      blocks(g, w, ground, 63, ground * 0.08, 0.15);
     },
     mid(g, w, ground) {
-      g.fillStyle = 'rgba(176,131,50,0.07)';
-      g.fillRect(w * 0.14, ground * 0.3, w * 0.72, ground * 0.5);
-      g.strokeStyle = 'rgba(176,131,50,0.35)';
-      g.lineWidth = 2;
-      g.strokeRect(w * 0.14, ground * 0.3, w * 0.72, ground * 0.5);
+      // the pavilion across the water: an open arcade lit from within, a dome above
+      const cx = w / 2; // painters get the layer width (screen + 2 margins)
+      const fw = Math.min(w * 0.9, 380);
+      const fh = Math.min(ground * 0.24, fw * 0.4);
+      const x0 = cx - fw / 2;
+      const top = ground - fh;
+      g.fillStyle = '#130a10';
+      g.fillRect(x0, top, fw, fh + 2);
+      g.fillRect(x0 - fw * 0.04, top - 6, fw * 1.08, 6);
+      g.beginPath();
+      g.arc(cx, top - 6, fw * 0.2, Math.PI, 0);
+      g.fill();
+      const bay = fw / 5;
+      for (let i = 0; i < 5; i++) {
+        const wx = x0 + bay * (i + 0.5);
+        const aw = bay * 0.76;
+        const sill = ground - fh * 0.08;
+        const apex = top + fh * 0.12;
+        const warm = g.createLinearGradient(0, apex, 0, sill);
+        warm.addColorStop(0, '#8a4a1c');
+        warm.addColorStop(0.6, '#f0b25e');
+        warm.addColorStop(1, '#7a3a14');
+        g.fillStyle = warm;
+        g.beginPath();
+        g.moveTo(wx - aw / 2, sill);
+        g.lineTo(wx - aw / 2, apex + aw * 0.7);
+        g.quadraticCurveTo(wx - aw / 2, apex + aw * 0.15, wx, apex);
+        g.quadraticCurveTo(wx + aw / 2, apex + aw * 0.15, wx + aw / 2, apex + aw * 0.7);
+        g.lineTo(wx + aw / 2, sill);
+        g.closePath();
+        g.fill();
+        g.strokeStyle = 'rgba(214,170,90,0.6)';
+        g.lineWidth = 1;
+        g.stroke();
+        g.fillStyle = '#0c0608';
+        for (let k = -2; k <= 2; k++) {
+          g.beginPath();
+          g.arc(wx + k * aw * 0.2, sill - 3, aw * 0.09, 0, Math.PI * 2);
+          g.fill();
+        }
+      }
     },
     near(g, w, ground) {
-      g.fillStyle = NEAR;
-      g.fillRect(0, ground - ground * 0.14, w, ground * 0.14 + 2);
-      const r = prng(77);
-      for (let x = 6; x < w; x += 14 + r() * 6) {
-        g.beginPath();
-        g.arc(x, ground - ground * 0.14, 7 + r() * 2, 0, Math.PI * 2);
-        g.fill();
-      }
+      groundStrip(g, w, ground, 6);
     },
   },
   son: {
@@ -324,11 +360,11 @@ const painters: Record<EraId, Record<LayerName, Painter>> = {
       stars(g, w, ground, 90, 63, 0.75);
       g.fillStyle = '#f1e8d4';
       g.beginPath();
-      g.arc(w * 0.76, ground * 0.18, 18, 0, Math.PI * 2);
+      g.arc(w * 0.22, Math.max(ground * 0.2, 130), 18, 0, Math.PI * 2);
       g.fill();
       g.fillStyle = '#0b1730';
       g.beginPath();
-      g.arc(w * 0.76 + 8, ground * 0.18 - 4, 16, 0, Math.PI * 2);
+      g.arc(w * 0.22 + 8, Math.max(ground * 0.2, 130) - 4, 16, 0, Math.PI * 2);
       g.fill();
     },
     mid(g, w, ground) {
@@ -477,7 +513,7 @@ export function drawSky(g: Ctx, w: number, h: number, ground: number, t: number,
     g.fill();
     g.globalAlpha = 1;
   }
-  if (era.id === 'bulusmalar' && !reduced) spotlights(g, w, ground, time, '#f1e8d4', a);
+  void reduced;
 
   if (prev >= 0) drawLayers(g, prev, 'near', w, h, ground, p.near, 1 - a);
   drawLayers(g, i, 'near', w, h, ground, p.near, a);

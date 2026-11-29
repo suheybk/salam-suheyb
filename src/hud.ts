@@ -563,7 +563,8 @@ function buildMorph(): { el: HTMLElement; stage: (n: 1 | 2 | 3) => void } | null
       el.classList.remove('s1', 's2', 's3');
       el.classList.add('s' + n);
       // each opening segment gets its own measured width, so the digits glide instead of jumping
-      for (const s of segs) s.style.setProperty('--w', Math.ceil(s.scrollWidth + 1) + 'px');
+      // generous: the dial's type is still growing while this is measured (max-width, so no gap)
+      for (const s of segs) s.style.setProperty('--w', Math.ceil(s.scrollWidth * 1.8 + 6) + 'px');
     },
   };
 }

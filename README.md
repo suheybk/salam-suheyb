@@ -34,10 +34,17 @@ dene). Yayın derlemesinde hepsi yok sayılır; süre her zaman gerçek zamandı
   hüzmeleri, yanan pencereler; ışını yansıtan ve halkalanan göl; arkasındaki dünyayı ters gösteren cam damlalar.
   Dönem görünümleri (renkler, ışık, yağmur yoğunluğu) `src/gl/cinema.ts` içindeki `LOOKS` tablosundadır.
 - Kare süresi uzarsa çözünürlük ve parlama (bloom) kademeli olarak düşer, kısalırsa geri gelir.
+- **Yerleşim (`src/layout.ts`):** üstteki gösterge bandı (kadran, yıl, ses, yakalanan sayacı) ve görünürken dönem
+  başlığı ile "duraklatıldı" notu ayrılmış alandır; damlalar bu çizginin altından bütün olarak belirir, üstünde ne
+  çizilir ne yakalanır. Altyazılar kıyı çizgisinin hemen altında, suyun üstünde, aynı anda en çok iki tanedir.
+  Dönem başlığı yalnızca dönemin ilk anında ~3 sn görünür. Dönem değişimi bir sis bandının altında olur: sahne
+  yalnızca sis tamamen örttüğünde değişir (iki dönem asla üst üste görünmez).
 - **Büyüteç:** fare bir damlanın yakınına gelince ya da parmak dokunmadan yakınında durunca damla ağır
   çekime geçer, büyür ve adı içinde yazar (gerçek metin, her alfabe ve sağdan sola). Saat ve öteki damlalar
   etkilenmez: yavaşlatılan damla en çok 7 sn ağır çekimde kalır, bırakılınca takvimine yetişene kadar biraz hızlı
   düşer (asla önüne geçmez), son saniyelerde yağmur bitmeden mutlaka iner. Son damla okunur ama yavaşlamaz.
+  Büyüyen damla berrak bir mercektir (arkasındaki sahne ters görünür); parmakla bakılınca mercek parmak ucunun
+  110–140 px üstünde açılır, üstte yer yoksa yana geçer, güvenli alanın en az 24 px içinde kalır.
   Parmak 350 ms kıpırdamazsa mevcut "basılı tut, durdur" devreye girer; dururken parmağı kaydırmak büyüteci
   damladan damlaya taşır. Hızlı kaydırmak yine süpürerek yakalar.
 

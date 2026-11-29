@@ -2300,3 +2300,27 @@ body:not([data-screen='opening']) .lang {
     grid-template-columns: 1fr;
   }
 }
+
+/* large screens: the turn at 0 is staged larger */
+@media (min-width: 900px) and (min-height: 700px) {
+  .dial.center {
+    top: calc(36% - 125px);
+    width: 250px;
+    height: 250px;
+  }
+  .dial.center .dial-text {
+    font-size: 48px;
+  }
+  .dial.grown .dial-text,
+  .dial.ready .dial-text {
+    font-size: 78px;
+  }
+  .dial-tap {
+    font-size: 23px;
+  }
+}
+
+/* reduced motion: a retiring caption leaves at once (no collapsing slot) */
+body.reduced .sub.out {
+  display: none;
+}
