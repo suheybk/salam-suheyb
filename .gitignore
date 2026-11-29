@@ -13,3 +13,8 @@ Thumbs.db
 Damlaya Damlaya*.md
 tarama-raporu.md
 sunum-metni-en.md
+
+# capture tooling (run from tools/capture after npm install there)
+tools/capture/out*
+tools/capture/node_modules
+tools/capture/profile-tmp

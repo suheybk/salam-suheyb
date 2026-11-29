@@ -548,6 +548,11 @@ export function coach(kind: 'tap' | 'hold' | null, x: number, y: number, r: numb
   const ring = Math.max(56, r * 3.4);
   coachEl.style.setProperty('--ring', Math.round(ring) + 'px');
   coachEl.style.transform = `translate(${x.toFixed(1)}px, ${(y - r * 0.5).toFixed(1)}px)`;
+  // the word under the ring stays on screen near the edges
+  const tx = coachEl.querySelector('.coach-text') as HTMLElement;
+  const half = tx.offsetWidth / 2;
+  const shift = Math.min(0, window.innerWidth - 14 - (x + half)) + Math.max(0, 14 - (x - half));
+  tx.style.marginLeft = shift.toFixed(1) + 'px';
 }
 
 // ---------- letterbox for the turn at 0 ----------
