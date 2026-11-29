@@ -533,6 +533,8 @@ export function thanks(nav: Nav, st: AppState): void {
       h('h2', {}, t('thanks.title')),
       h('p', { class: 'intro' }, st.submitted ? t('thanks.body') : t('thanks.bodyAnon')),
       h('div', { class: 'keep-in-touch' },
+        // decorative; created only on this screen, so it never costs the first screen
+        h('img', { class: 'avatar', src: '/img/suheyb.jpg', alt: '', width: '56', height: '56', loading: 'lazy', decoding: 'async' }),
         // static vCard; contact details live only in that file
         h('a', { class: 'btn primary', href: '/suheyb-karaman.vcf', type: 'text/vcard' }, t('thanks.addContact')),
         meetingUrl() ? h('a', { class: 'btn', href: meetingUrl()!, target: '_blank', rel: 'noopener noreferrer' }, t('thanks.meeting')) : null,

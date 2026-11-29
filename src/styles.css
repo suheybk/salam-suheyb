@@ -1303,6 +1303,20 @@ body.transforming .subs {
   margin-top: 14px;
 }
 
+.keep-in-touch {
+  align-items: center;
+}
+
+.avatar {
+  flex: none;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--gold-deep);
+  background: var(--paper-deep);
+}
+
 .keep-in-touch .btn {
   flex: 1 1 200px;
   text-align: center;
