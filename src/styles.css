@@ -338,7 +338,7 @@ body.transforming .subs {
   z-index: 15;
   left: 0;
   right: 0;
-  top: 34%;
+  top: 41%;
   text-align: center;
   margin: 0;
   font-size: 22px;
@@ -365,29 +365,211 @@ body.transforming .subs {
   text-align: center;
 }
 
+/* film captions: no boxes, a soft dark band behind each line, calm fade and rise */
 .sub {
   max-width: 100%;
   overflow-wrap: anywhere;
   line-height: 1.3;
-  margin: 6px auto 0;
+  margin: 2px auto 0;
   display: table;
-  padding: 6px 14px;
-  border-radius: 10px;
-  background: rgba(6, 10, 22, 0.72);
-  color: #fff;
-  font-size: 18px;
-  transition: opacity 0.3s;
+  padding: 5px 34px;
+  background: linear-gradient(90deg, rgba(4, 8, 18, 0), rgba(4, 8, 18, 0.74) 18%, rgba(4, 8, 18, 0.74) 82%, rgba(4, 8, 18, 0));
+  color: #fbf4e4;
+  font-family: var(--display);
+  font-size: 20px;
+  letter-spacing: 0.015em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.6);
+  animation: caption-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+
+@keyframes caption-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(2px);
+  }
 }
 
 .sub.out {
   opacity: 0;
+  transform: translateY(-6px);
 }
 
 .sub.last,
 .sub.scene {
-  font-family: var(--display);
-  font-size: 20px;
+  font-size: 21px;
   color: #fff6e0;
+}
+
+.sub.last {
+  font-style: italic;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.sub.scene .sub-text {
+  color: #f6dc9c;
+}
+
+/* era title card: like an opening title — kicker ornament, title, years, Hijri years */
+.era-card {
+  position: absolute;
+  z-index: 14;
+  left: 50%;
+  top: calc(var(--safe-t) + 122px);
+  transform: translateX(-50%);
+  width: min(92vw, 560px);
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  text-align: center;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 1.3s ease, letter-spacing 4s ease;
+  letter-spacing: 0.02em;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 24px rgba(4, 8, 18, 0.9);
+}
+
+body.in-game .era-card {
+  display: flex;
+}
+
+body.transforming .era-card {
+  display: none;
+}
+
+.era-card.on {
+  opacity: 1;
+  letter-spacing: 0.06em;
+  transition: opacity 1s ease, letter-spacing 4s ease;
+}
+
+.era-kicker {
+  width: 120px;
+  height: 10px;
+  margin-bottom: 6px;
+  background:
+    radial-gradient(circle, var(--gold) 2.5px, transparent 3px) center / 10px 10px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) left center / 50px 1px no-repeat,
+    linear-gradient(var(--gold), var(--gold)) right center / 50px 1px no-repeat;
+  opacity: 0.9;
+}
+
+.era-title {
+  font-family: var(--display);
+  font-size: clamp(26px, 7.4vw, 40px);
+  line-height: 1.1;
+  color: #fbf4e4;
+  overflow-wrap: anywhere;
+}
+
+.era-years {
+  font-family: var(--display);
+  font-size: 19px;
+  color: #f3d28e;
+  letter-spacing: 0.14em;
+}
+
+.era-hijri {
+  font-size: 16px;
+  color: rgba(241, 232, 212, 0.88);
+  letter-spacing: 0.08em;
+}
+
+/* the name written inside a magnified drop (real text: every script, RTL, wraps) */
+.drop-label {
+  position: absolute;
+  z-index: 16;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  text-align: center;
+  font-family: var(--display);
+  font-size: 17px;
+  line-height: 1.18;
+  font-weight: 600;
+  color: #fffaf0;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 10px rgba(4, 10, 26, 0.95);
+  overflow-wrap: break-word;
+  hyphens: auto;
+  will-change: transform, opacity;
+}
+
+.drop-label.measure {
+  visibility: hidden;
+  transform: none;
+  left: -9999px;
+  top: -9999px;
+}
+
+/* grey names flicker by faintly where they pass */
+.ghosts {
+  position: absolute;
+  inset: 0;
+  z-index: 13;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.ghost {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  white-space: nowrap;
+  font-size: 16px;
+  font-style: italic;
+  color: rgba(228, 228, 238, 0.72);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+  transition: opacity 0.5s ease;
+}
+
+.ghost.out {
+  opacity: 0;
+}
+
+/* letterbox: the bars close in when the rain stops and the counter turns */
+.letterbox-bars span {
+  position: absolute;
+  left: 0;
+  right: 0;
+  z-index: 12;
+  height: 9vh;
+  background: #03060d;
+  pointer-events: none;
+  transform: scaleY(0);
+  transition: transform 1.6s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+.letterbox-bars .lb-top {
+  top: 0;
+  transform-origin: top;
+}
+
+.letterbox-bars .lb-bottom {
+  bottom: 0;
+  transform-origin: bottom;
+}
+
+body.letterbox .letterbox-bars span {
+  transform: scaleY(1);
+}
+
+#gl {
+  position: absolute;
+  inset: 0;
+  display: block;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  animation: gl-in 1.2s ease both;
+}
+
+@keyframes gl-in {
+  from {
+    opacity: 0;
+  }
 }
 
 /* ---------- cards ---------- */

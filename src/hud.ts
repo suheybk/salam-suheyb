@@ -36,6 +36,15 @@ export function initHud(): void {
   subs = $('#subs');
   hint = $('#hint');
   mini = $('#mini');
+  const app = $('#app');
+  eraEl = h('div', { class: 'era-card', 'aria-hidden': 'true' });
+  label = h('div', { class: 'drop-label', 'aria-hidden': 'true', dir: 'auto', hidden: true });
+  ghosts = h('div', { class: 'ghosts', 'aria-hidden': 'true' });
+  const bars = h('div', { class: 'letterbox-bars', 'aria-hidden': 'true' }, h('span', { class: 'lb-top' }), h('span', { class: 'lb-bottom' }));
+  app.insertBefore(bars, $('.topbar'));
+  app.insertBefore(eraEl, subs);
+  app.insertBefore(ghosts, subs);
+  app.insertBefore(label, subs);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hideMini();
   });
@@ -81,25 +90,63 @@ export function resetYear(): void {
   lastYear = '';
 }
 
-// ---------- subtitles (lower third, translucent band) ----------
+// ---------- subtitles: film captions in the lower third ----------
+// Captions enter one at a time with a calm rhythm (at least CAPTION_GAP apart); at most three
+// lines stand on screen, the oldest bowing out first. Nothing is dropped unless names pile up.
+const CAPTION_GAP = 620;
+const MAX_LINES = 3;
+const pending: { text: string; ms: number; cls: string }[] = [];
+let lastCaption = -1e9;
+let pumpTimer = 0;
+
 export function subtitle(text: string, ms = 2200, cls = ''): void {
-  const line = h('p', { class: `sub ${cls}`.trim() }, text);
-  subs.append(line);
-  while (subs.children.length > 4) {
-    const old = subs.firstElementChild as HTMLElement;
-    if (import.meta.env.DEV && !old.classList.contains('out')) {
+  pending.push({ text, ms, cls });
+  while (pending.length > 4) {
+    const lost = pending.shift()!;
+    if (import.meta.env.DEV) {
       const w = window as unknown as { __subEvicted?: string[] };
-      (w.__subEvicted ??= []).push(old.textContent || '');
+      (w.__subEvicted ??= []).push(lost.text);
     }
-    old.remove();
   }
+  pump();
+}
+
+function pump(): void {
+  window.clearTimeout(pumpTimer);
+  if (subsPaused || !pending.length) return;
+  const wait = lastCaption + CAPTION_GAP - performance.now();
+  if (wait > 0) {
+    pumpTimer = window.setTimeout(pump, wait);
+    return;
+  }
+  const { text, ms, cls } = pending.shift()!;
+  lastCaption = performance.now();
+  showCaption(text, ms, cls);
+  if (pending.length) pumpTimer = window.setTimeout(pump, CAPTION_GAP);
+}
+
+function showCaption(text: string, ms: number, cls: string): void {
+  const line = h('p', { class: `sub ${cls}`.trim() }, h('span', { class: 'sub-text' }, text));
+  subs.append(line);
+  const standing = [...subs.children].filter((c) => !c.classList.contains('out')) as HTMLElement[];
+  for (let i = 0; i < standing.length - MAX_LINES; i++) retire(standing[i]);
+  while (subs.children.length > MAX_LINES + 2) subs.firstElementChild?.remove();
   if (import.meta.env.DEV) {
     const w = window as unknown as { __subShown?: string[] };
     (w.__subShown ??= []).push(text);
   }
   const timer: SubTimer = { line, left: ms, since: performance.now(), id: 0 };
   subTimers.add(timer);
-  if (!subsPaused) arm(timer);
+  arm(timer);
+}
+
+function retire(line: HTMLElement): void {
+  for (const s of subTimers) if (s.line === line) {
+    window.clearTimeout(s.id);
+    subTimers.delete(s);
+  }
+  line.classList.add('out');
+  window.setTimeout(() => line.remove(), 700);
 }
 
 // Subtitle timers pause with the rain (press-and-hold), so a name never expires while frozen.
@@ -117,7 +164,7 @@ function arm(s: SubTimer): void {
   s.id = window.setTimeout(() => {
     subTimers.delete(s);
     s.line.classList.add('out');
-    window.setTimeout(() => s.line.remove(), 300);
+    window.setTimeout(() => s.line.remove(), 700);
   }, s.left);
 }
 
@@ -130,6 +177,8 @@ export function pauseSubtitles(on: boolean): void {
       s.left = Math.max(0, s.left - (performance.now() - s.since));
     } else arm(s);
   }
+  if (!on) pump();
+  else window.clearTimeout(pumpTimer);
 }
 
 /** calm "paused — release to continue" note while a finger holds the rain */
@@ -143,7 +192,104 @@ export function clearSubtitles(): void {
   for (const s of subTimers) window.clearTimeout(s.id);
   subTimers.clear();
   subsPaused = false;
+  pending.length = 0;
+  window.clearTimeout(pumpTimer);
   subs.replaceChildren();
+  ghosts?.replaceChildren();
+  window.clearTimeout(eraTimer);
+  eraEl?.classList.remove('on');
+}
+
+// ---------- era title cards ----------
+let eraEl: HTMLElement | null = null;
+let eraTimer = 0;
+
+/** "Roots, 1987–2009" → ["Roots", "1987–2009"]; titles without years stay whole. */
+function splitEra(s: string): [string, string] {
+  const m = /^(.*?)[,،、]\s*([^,،、]*\d[^,،、]*)$/.exec(s);
+  return m ? [m[1].trim(), m[2].trim()] : [s, ''];
+}
+
+export function eraCard(index: number): void {
+  const era = ERAS[index];
+  if (!eraEl || !era || era.id === 'son') return; // the last drop has its own line
+  const [title, years] = splitEra(t(`era.${era.id}`));
+  const h0 = hijriYear(era.years[0]);
+  const h1 = hijriYear(era.years[1] - 0.01);
+  const hijri = t('rain.hijri', { y: h0 === h1 ? String(h0) : `${h0}–${h1}` });
+  eraEl.replaceChildren(
+    h('span', { class: 'era-kicker', 'aria-hidden': 'true' }),
+    h('span', { class: 'era-title' }, title),
+    ...(years ? [h('span', { class: 'era-years' }, ltr(years))] : []),
+    h('span', { class: 'era-hijri' }, hijri),
+  );
+  eraEl.classList.remove('on');
+  void eraEl.offsetWidth; // restart the transition
+  eraEl.classList.add('on');
+  window.clearTimeout(eraTimer);
+  eraTimer = window.setTimeout(() => eraEl?.classList.remove('on'), index === 0 ? 4200 : 3600);
+}
+
+// ---------- the name inside a magnified drop ----------
+let label: HTMLElement | null = null;
+let labelText = '';
+let measure: HTMLElement | null = null;
+const radiusCache = new Map<string, number>();
+
+/** Smallest body radius (px) whose inner circle holds the name, capped for small screens. */
+export function measureDropLabel(text: string): number {
+  const key = `${document.documentElement.lang}|${text}`;
+  const hit = radiusCache.get(key);
+  if (hit) return hit;
+  if (!measure) {
+    measure = h('div', { class: 'drop-label measure', 'aria-hidden': 'true' });
+    document.body.append(measure);
+  }
+  measure.textContent = text;
+  const max = Math.max(64, Math.min(104, window.innerWidth * 0.27));
+  let r = 50;
+  for (; r < max; r += 4) {
+    measure.style.width = Math.round(r * 1.5) + 'px';
+    if (measure.scrollHeight <= r * 1.32 && measure.scrollWidth <= r * 1.5 + 1) break;
+  }
+  radiusCache.set(key, r);
+  return r;
+}
+
+export function setDropLabel(text: string | null, x: number, y: number, r: number, k: number): void {
+  if (!label) return;
+  const vis = text ? Math.max(0, Math.min(1, (k - 0.5) / 0.4)) : 0;
+  if (!text || vis <= 0) {
+    if (!label.hidden) label.hidden = true;
+    return;
+  }
+  if (text !== labelText) {
+    labelText = text;
+    label.textContent = text;
+    label.lang = document.documentElement.lang;
+  }
+  label.hidden = false;
+  const w = Math.round(r * 1.5);
+  label.style.width = w + 'px';
+  label.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%)`;
+  label.style.opacity = vis.toFixed(3);
+}
+
+// ---------- grey names: a faint flicker where they pass ----------
+let ghosts: HTMLElement | null = null;
+export function ghost(text: string, x: number, y: number): void {
+  if (!ghosts) return;
+  const el = h('span', { class: 'ghost' }, text);
+  el.style.left = x + 'px';
+  el.style.top = y + 'px';
+  ghosts.append(el);
+  window.setTimeout(() => el.classList.add('out'), 650);
+  window.setTimeout(() => el.remove(), 1200);
+}
+
+// ---------- letterbox for the turn at 0 ----------
+export function letterbox(on: boolean): void {
+  document.body.classList.toggle('letterbox', on);
 }
 
 export function setHint(on: boolean): void {

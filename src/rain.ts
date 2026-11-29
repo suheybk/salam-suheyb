@@ -1,11 +1,27 @@
 /**
- * Canvas 2D rain engine: schedule playback, drawing, touch/sweep catching, the in-game lake.
+ * Rain engine: schedule playback, real-time clock, touch/sweep catching, hover magnification,
+ * the in-game lake. Painting is delegated to a SceneRenderer (Canvas 2D or three.js).
+ *
+ * Magnification ("the loupe"): a mouse hovering near a falling drop, or a finger resting near
+ * one without tapping it, focuses that drop. It eases into slow motion (SLOW_RATE), swells, and
+ * its name is written inside it (a DOM label tracked to the drop, so every script renders).
+ * Each drop has its own fall progress, so slowing one never touches the clock or the others:
+ *  - a focused drop falls at SLOW_RATE for at most SLOW_BUDGET game seconds;
+ *  - once released it runs up to CATCHUP_MAXÃ— faster until it is back on its schedule
+ *    (it can never run ahead of it), so it lands a moment late at most;
+ *  - in the final seconds a drop is forced to land before the rain ends, and the last drop
+ *    (Wasiyet) can be read but is never slowed: it always lands exactly at 0.
+ * Touch: a finger that rests near a drop focuses it at once; if the finger stays still the
+ * existing press-and-hold pause engages after 350 ms, and while paused, sliding the finger moves
+ * the loupe from drop to drop. Moving the finger quickly is still a sweep that catches.
  */
 import { ERAS, FEATURED_SCALE, MIN_HIT, RAIN_SECONDS, SCENE_SECONDS } from './config';
-import { buildSchedule, hash01, prng, type Scheduled } from './data';
+import { buildSchedule, hash01, type Scheduled } from './data';
 import { Clock } from './clock';
-import { drawIdleSky, drawSky, eraAt, parallaxFor, resetSky, type SkyState } from './sky';
+import { eraAt } from './sky';
 import { isReduced } from './dom';
+import type { DropView, FrameState, LakeView, RippleView, SceneRenderer } from './render';
+import { Renderer2D } from './render2d';
 
 const enum S {
   Pending,
@@ -14,6 +30,13 @@ const enum S {
   InLake,
   Gone,
 }
+
+/** speed of a focused drop (fraction of its normal speed) */
+const SLOW_RATE = 0.14;
+/** game seconds a single drop may spend slowed */
+const SLOW_BUDGET = 7;
+/** catch-up speed limit after release */
+const CATCHUP_MAX = 1.9;
 
 interface Live {
   d: Scheduled;
@@ -25,45 +48,36 @@ interface Live {
   fy: number;
   lx: number; // lake slot (fractions)
   ly: number;
-}
-
-interface Ripple {
-  x: number;
-  y: number;
-  t0: number;
-  r: number;
-  color: string;
-}
-
-interface Ghost {
-  x: number;
-  y: number;
-  t0: number;
-  text: string;
+  /** own fall progress 0..1 (equals the schedule unless it was slowed) */
+  prog: number;
+  rate: number;
+  slowUsed: number;
+  mag: number;
+  magR: number;
 }
 
 export interface RainEvents {
   onSecond(remaining: number, t: number): void;
   onEra(index: number): void;
   onSpawn(d: Scheduled): void;
-  onMissed(d: Scheduled): void;
+  onMissed(d: Scheduled, x: number, y: number): void;
   onCaught(d: Scheduled): void;
   onLakeItem(d: Scheduled, x: number, y: number): void;
   onTapEmpty(): void;
   onEnd(): void;
   /** press-and-hold pause started (true) or released (false) */
   onHold(on: boolean): void;
-  greyLabel(d: Scheduled): string;
+  /** radius (px) a magnified drop needs so its name fits inside */
+  labelRadius(d: Scheduled): number;
+  /** every frame: the magnified drop (or null) and where its label goes */
+  focusLabel(d: Scheduled | null, x: number, y: number, r: number, k: number): void;
 }
 
 export class Rain {
-  readonly canvas: HTMLCanvasElement;
-  private g: CanvasRenderingContext2D;
   private clock: Clock;
   private live: Live[] = [];
-  private ripples: Ripple[] = [];
-  private ghosts: Ghost[] = [];
-  private pointers = new Map<number, { x: number; y: number }>();
+  private ripples: RippleView[] = [];
+  private pointers = new Map<number, { x: number; y: number; type: string }>();
   private w = 0;
   private h = 0;
   private dpr = 1;
@@ -71,40 +85,36 @@ export class Rain {
   private colX = 0;
   private colW = 0;
   private mode: 'idle' | 'rain' | 'after' = 'idle';
+  private endAt = 0;
   private lastSecond = -1;
   private lastEra = -1;
-  private sky: SkyState = { scene: null, sceneAlpha: 0 };
+  private lastT = 0;
+  private scene: string | null = null;
   private sceneT0 = -10;
   private frameAvg = 16;
   private lowFx = false;
   private hoverId: string | null = null;
+  private hover: { x: number; y: number } | null = null;
+  private focusId: string | null = null;
   private pointerTarget = 0;
   private pointerX = 0;
+  private prevFrame = 0;
+  private renderer: SceneRenderer;
+  private r2d: Renderer2D;
+  private bound = new WeakSet<HTMLElement>();
   caught = new Set<string>();
 
   constructor(canvas: HTMLCanvasElement, private ev: RainEvents, speed = 1) {
-    this.canvas = canvas;
-    this.g = canvas.getContext('2d', { alpha: false })!;
+    this.r2d = new Renderer2D(canvas);
+    this.renderer = this.r2d;
     this.clock = new Clock(speed);
+    this.bindInput(canvas);
     this.resize();
     window.addEventListener('resize', () => this.resize());
     // parallax follows any pointer/touch position on the page (no device-orientation prompts)
     window.addEventListener('pointermove', (e) => (this.pointerTarget = (e.clientX / Math.max(1, this.w)) * 2 - 1), { passive: true });
     window.addEventListener('pointerdown', (e) => (this.pointerTarget = (e.clientX / Math.max(1, this.w)) * 2 - 1), { passive: true });
     window.visualViewport?.addEventListener('resize', () => this.resize());
-    canvas.addEventListener('pointerdown', (e) => this.down(e));
-    canvas.addEventListener('pointermove', (e) => this.move(e));
-    const up = (e: PointerEvent) => {
-      this.pointers.delete(e.pointerId);
-      this.endHold(e.pointerId);
-    };
-    canvas.addEventListener('pointerup', up);
-    canvas.addEventListener('pointercancel', up);
-    canvas.addEventListener('pointerleave', (e) => {
-      up(e);
-      this.hoverId = null;
-    });
-    canvas.addEventListener('contextmenu', (e) => e.preventDefault());
     let prev = performance.now();
     const loop = (now: number) => {
       const dt = now - prev;
@@ -120,6 +130,29 @@ export class Rain {
     window.setInterval(() => {
       if (this.mode === 'rain' && !document.hidden) this.step(this.clock.t, performance.now() / 1000);
     }, 50);
+  }
+
+  /** Swap the painter (three.js when ready; back to 2D if WebGL is lost). */
+  useRenderer(r: SceneRenderer): void {
+    if (r === this.renderer) return;
+    const old = this.renderer;
+    this.renderer = r;
+    this.bindInput(r.canvas);
+    this.resize();
+    if (old.canvas !== r.canvas) {
+      r.canvas.hidden = false;
+      old.canvas.hidden = true;
+    }
+    if (old.kind !== r.kind) old.dispose();
+  }
+
+  /** WebGL failed or its context was lost: the 2D painter takes over again. */
+  fallbackTo2D(): void {
+    this.useRenderer(this.r2d);
+  }
+
+  get rendererKind(): '2d' | 'gl' {
+    return this.renderer.kind;
   }
 
   get elapsed(): number {
@@ -141,14 +174,21 @@ export class Rain {
       fy: 0,
       lx: 0.04 + hash01(d.id) * 0.92,
       ly: 0.25 + hash01(d.id + '~') * 0.55,
+      prog: 0,
+      rate: 1,
+      slowUsed: 0,
+      mag: 0,
+      magR: 0,
     }));
     this.ripples = [];
-    this.ghosts = [];
     this.caught.clear();
     this.lastSecond = -1;
     this.lastEra = -1;
-    this.sky = { scene: null, sceneAlpha: 0 };
+    this.lastT = offset;
+    this.scene = null;
+    this.focusId = null;
     this.mode = 'rain';
+    this.endAt = 0;
     // fast-forward (dev ?from=): everything already gone counts as missed silently
     for (const l of this.live) if (l.d.spawn + l.d.fall <= offset) l.s = S.Gone;
     this.clock.start(offset);
@@ -160,23 +200,22 @@ export class Rain {
     this.clock.stop();
     this.mode = 'idle';
     this.live = [];
+    this.ripples = [];
     this.caught.clear();
+    this.focusId = null;
+    this.ev.focusLabel(null, 0, 0, 0, 0);
   }
 
   private resize(): void {
-    const box = this.canvas.parentElement?.getBoundingClientRect();
+    const box = this.renderer.canvas.parentElement?.getBoundingClientRect();
     this.w = Math.round(box?.width || window.innerWidth);
     this.h = Math.round(box?.height || window.innerHeight);
     this.dpr = Math.min(2, window.devicePixelRatio || 1);
-    this.canvas.width = Math.round(this.w * this.dpr);
-    this.canvas.height = Math.round(this.h * this.dpr);
-    this.canvas.style.width = this.w + 'px';
-    this.canvas.style.height = this.h + 'px';
     const lakeH = Math.max(96, Math.min(170, this.h * 0.17));
     this.ground = this.h - lakeH;
     this.colW = Math.min(this.w, Math.max(320, this.h * 0.75), 680);
     this.colX = (this.w - this.colW) / 2;
-    resetSky(this.w, this.h);
+    this.renderer.resize(this.w, this.h, this.dpr, this.ground);
   }
 
   private size(d: Scheduled): number {
@@ -184,13 +223,38 @@ export class Rain {
     return base * (d.isFeatured ? FEATURED_SCALE : 1) * (this.w < 360 ? 0.9 : 1);
   }
 
-  private hitR(d: Scheduled): number {
-    return Math.max(MIN_HIT / 2, this.size(d) * 1.6);
+  /** drawn body radius right now (swells while magnified) */
+  private radius(l: Live): number {
+    const r = this.size(l.d);
+    return l.mag > 0 ? r + (Math.max(r, l.magR) - r) * l.mag : r;
+  }
+
+  private hitR(l: Live): number {
+    return Math.max(MIN_HIT / 2, this.size(l.d) * 1.6, this.radius(l) * 1.08);
   }
 
   // ---------- input ----------
+  private bindInput(el: HTMLCanvasElement): void {
+    if (this.bound.has(el)) return;
+    this.bound.add(el);
+    el.addEventListener('pointerdown', (e) => this.down(e));
+    el.addEventListener('pointermove', (e) => this.move(e));
+    const up = (e: PointerEvent) => {
+      this.pointers.delete(e.pointerId);
+      this.endHold(e.pointerId);
+    };
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    el.addEventListener('pointerleave', (e) => {
+      up(e);
+      this.hoverId = null;
+      if (e.pointerType === 'mouse') this.hover = null;
+    });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
+  }
+
   private pos(e: PointerEvent) {
-    const r = this.canvas.getBoundingClientRect();
+    const r = this.renderer.canvas.getBoundingClientRect();
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
 
@@ -223,7 +287,7 @@ export class Rain {
 
   private down(e: PointerEvent): void {
     const p = this.pos(e);
-    this.pointers.set(e.pointerId, p);
+    this.pointers.set(e.pointerId, { ...p, type: e.pointerType });
     if (this.mode !== 'rain') return;
     // while one finger holds the rain, other fingers neither catch nor start another pause
     if (this.holder !== null) return;
@@ -257,24 +321,29 @@ export class Rain {
     const p = this.pos(e);
     const prev = this.pointers.get(e.pointerId);
     const pressed = e.pointerType === 'mouse' ? (e.buttons & 1) === 1 : prev !== undefined;
+    if (e.pointerType === 'mouse') this.hover = pressed ? null : p;
     if (e.pointerId === this.holdCandidate && Math.hypot(p.x - this.holdStart.x, p.y - this.holdStart.y) > 12) {
       window.clearTimeout(this.holdTimer);
       this.holdCandidate = null;
     }
     if (this.holder !== null) {
-      if (prev) this.pointers.set(e.pointerId, p);
+      // the holding finger may slide: the loupe follows it from drop to drop
+      if (prev) this.pointers.set(e.pointerId, { ...p, type: e.pointerType });
       return;
     }
     if (this.mode === 'rain' && pressed && prev) {
-      // coalesced events give a smoother sweep path on fast swipes
-      const pts = (e.getCoalescedEvents?.() ?? []).map((c) => this.pos(c));
-      let a = prev;
-      for (const b of pts.length ? pts : [p]) {
-        this.sweep(a, b);
-        a = b;
+      // a finger that is still "resting" (hold candidate) does not sweep yet
+      if (e.pointerId !== this.holdCandidate) {
+        // coalesced events give a smoother sweep path on fast swipes
+        const pts = (e.getCoalescedEvents?.() ?? []).map((c) => this.pos(c));
+        let a: { x: number; y: number } = prev;
+        for (const b of pts.length ? pts : [p]) {
+          this.sweep(a, b);
+          a = b;
+        }
       }
     }
-    if (prev || pressed) this.pointers.set(e.pointerId, p);
+    if (prev || pressed) this.pointers.set(e.pointerId, { ...p, type: e.pointerType });
     if (e.pointerType === 'mouse' && !pressed && this.mode === 'rain') {
       const item = p.y > this.ground - 10 ? this.lakeItemAt(p.x, p.y) : null;
       if (item && item.d.id !== this.hoverId) {
@@ -300,13 +369,13 @@ export class Rain {
     return best;
   }
 
-  /** Catch every falling drop whose hit circle touches segment a→b. */
+  /** Catch every falling drop whose hit circle touches segment aâ†’b. */
   private sweep(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
     let any = false;
     for (const l of this.live) {
       if (l.s !== S.Falling) continue;
-      const r = this.hitR(l.d);
-      const cy = l.d.type === 'grey' ? l.y - 14 : l.y; // grey streak: aim at its middle
+      const r = this.hitR(l);
+      const cy = l.d.type === 'grey' && l.mag < 0.5 ? l.y - 14 : l.y; // grey streak: aim at its middle
       if (distToSeg(l.x, cy, a.x, a.y, b.x, b.y) <= r) {
         this.catch(l);
         any = true;
@@ -321,94 +390,163 @@ export class Rain {
     l.t0 = now;
     l.fx = l.x;
     l.fy = l.y;
+    if (this.focusId === l.d.id) this.focusId = null;
     this.caught.add(l.d.id);
-    if (!auto) this.addRipple(l.x, l.y, l.d.type === 'big' ? 46 : 30, l.d.type === 'grey' ? '#c9c9d2' : '#f1e8d4');
+    if (!auto) this.addRipple(l.x, l.y, l.d.type === 'big' ? 46 : 30, l.d.type === 'grey' ? '#c9c9d2' : '#f1e8d4', 'air');
     if (l.d.type === 'big' && l.d.scene) {
-      this.sky.scene = l.d.scene;
+      this.scene = l.d.scene;
       this.sceneT0 = now;
     }
     this.ev.onCaught(l.d);
   }
 
-  private addRipple(x: number, y: number, r: number, color: string): void {
+  private addRipple(x: number, y: number, r: number, color: string, kind: RippleView['kind']): void {
     if (this.lowFx && this.ripples.length > 6) this.ripples.shift();
     if (this.ripples.length > 24) this.ripples.shift();
-    this.ripples.push({ x, y, t0: performance.now() / 1000, r: isReduced() ? r * 0.6 : r, color });
+    this.ripples.push({ x, y, t0: performance.now() / 1000, r: isReduced() ? r * 0.6 : r, color, kind });
+  }
+
+  // ---------- focus (hover / resting finger) ----------
+  /** the point that may focus a drop, and whether it is a finger */
+  private focusPoint(): { x: number; y: number; touch: boolean } | null {
+    const id = this.holder ?? this.holdCandidate;
+    if (id !== null) {
+      const p = this.pointers.get(id);
+      if (p) return { x: p.x, y: p.y, touch: p.type !== 'mouse' };
+    }
+    return this.hover ? { ...this.hover, touch: false } : null;
+  }
+
+  private updateFocus(): void {
+    const fp = this.mode === 'rain' ? this.focusPoint() : null;
+    let best: Live | null = null;
+    if (fp) {
+      let bd = Infinity;
+      for (const l of this.live) {
+        if (l.s !== S.Falling) continue;
+        const reach = Math.max(fp.touch ? 96 : 60, this.hitR(l) + (fp.touch ? 40 : 14));
+        const keep = l.d.id === this.focusId ? Math.max(reach, this.radius(l) * 1.25 + 24) : reach;
+        const dist = Math.hypot(l.x - fp.x, l.y - fp.y);
+        if (dist <= keep && dist < bd) {
+          bd = dist;
+          best = l;
+        }
+      }
+    }
+    const id = best ? best.d.id : null;
+    if (id !== this.focusId) {
+      this.focusId = id;
+      if (best && !best.magR) best.magR = this.ev.labelRadius(best.d);
+    }
+  }
+
+  /** speed multiplier for one drop this step (see the header comment) */
+  private targetRate(l: Live, t: number, sched: number): number {
+    const focused = l.d.id === this.focusId;
+    const endSoon = t > RAIN_SECONDS - 2.5;
+    if (focused && l.d.type !== 'last' && !endSoon && l.slowUsed < SLOW_BUDGET) {
+      // a finger below the drop: it settles just above the fingertip instead of slipping under it
+      const fp = this.focusPoint();
+      if (fp?.touch && Math.abs(fp.x - l.x) < this.radius(l) * 1.4 && l.y > fp.y - this.radius(l) * 1.9 && l.y < fp.y) return 0;
+      return SLOW_RATE;
+    }
+    const lag = sched - l.prog;
+    let rate = lag > 1e-4 ? Math.min(CATCHUP_MAX, 1 + lag * 3) : 1;
+    if (lag > 1e-4 && t > RAIN_SECONDS - 3) {
+      // whatever is still behind lands before the rain ends
+      const left = Math.max(0.05, RAIN_SECONDS - 0.15 - t);
+      rate = Math.max(rate, ((1 - l.prog) * l.d.fall) / left);
+    }
+    return rate;
   }
 
   // ---------- frame ----------
   private frame(now: number): void {
-    const g = this.g;
-    g.setTransform(this.dpr, 0, 0, this.dpr, 0, 0);
+    const dtWall = Math.min(0.1, Math.max(0, now - (this.prevFrame || now)));
+    this.prevFrame = now;
     const t = this.mode === 'rain' ? this.clock.t : RAIN_SECONDS;
     const reduced = isReduced();
 
     if (this.mode === 'rain') this.step(t, now);
 
-    // scene fade: 0.25s in, hold, 0.4s out
-    const st = now - this.sceneT0;
-    if (this.sky.scene) {
-      if (st > SCENE_SECONDS) this.sky.scene = null;
-      this.sky.sceneAlpha = reduced ? 1 : Math.min(1, st / 0.25, (SCENE_SECONDS - st) / 0.4);
+    // flights into the lake
+    for (const l of this.live) {
+      if (l.s !== S.Flying) continue;
+      const k = Math.min(1, (now - l.t0) / (reduced ? 0.25 : 0.55));
+      if (k >= 1) {
+        l.s = S.InLake;
+        l.t0 = now;
+        this.addRipple(l.lx * this.w, this.ground + l.ly * (this.h - this.ground), 26, l.d.type === 'grey' ? '#a8a8b4' : '#9fd3ff', 'lake');
+      }
     }
 
-    this.pointerX += (this.pointerTarget - this.pointerX) * 0.04;
-    const par = parallaxFor(now, this.pointerX, reduced);
-    if (this.mode === 'idle') drawIdleSky(g, this.w, this.h, this.ground, par);
-    else drawSky(g, this.w, this.h, this.ground, Math.min(t, RAIN_SECONDS - 0.01), now, reduced || this.lowFx, this.sky, par);
-    this.drawLake(now, reduced);
-    this.drawGrain();
-
-    // drops
+    // magnification eases in wall time, so it also works while the rain is paused
+    const ease = 1 - Math.exp(-dtWall * (reduced ? 30 : 7));
+    let label: Live | null = null;
     for (const l of this.live) {
-      if (l.s === S.Falling) this.drawDrop(l.d, l.x, l.y, 1, now);
+      const target = l.s === S.Falling && l.d.id === this.focusId ? 1 : 0;
+      if (l.s === S.Flying) l.mag = Math.max(0, l.mag - dtWall * 6);
+      else l.mag += (target - l.mag) * ease;
+      if (l.mag < 0.002) l.mag = 0;
+      if (l.s === S.Falling && l.mag > 0.05 && (!label || l.mag > label.mag)) label = l;
+    }
+    if (label) this.ev.focusLabel(label.d, label.x, label.y, this.radius(label), label.mag);
+    else this.ev.focusLabel(null, 0, 0, 0, 0);
+
+    // scene fade: 0.25s in, hold, 0.4s out
+    let sceneAlpha = 0;
+    const st = now - this.sceneT0;
+    if (this.scene) {
+      if (st > SCENE_SECONDS) this.scene = null;
+      sceneAlpha = reduced ? 1 : Math.max(0, Math.min(1, st / 0.25, (SCENE_SECONDS - st) / 0.4));
+    }
+    this.ripples = this.ripples.filter((r) => now - r.t0 < 3);
+    this.pointerX += (this.pointerTarget - this.pointerX) * 0.04;
+
+    const drops: DropView[] = [];
+    const lake: LakeView[] = [];
+    for (const l of this.live) {
+      if (l.s === S.Falling) drops.push({ d: l.d, x: l.x, y: l.y, r: this.radius(l), mag: l.mag, alpha: 1, fly: 0 });
       else if (l.s === S.Flying) {
         const k = Math.min(1, (now - l.t0) / (reduced ? 0.25 : 0.55));
         const e = 1 - (1 - k) * (1 - k);
         const tx = l.lx * this.w;
         const ty = this.ground + l.ly * (this.h - this.ground);
-        const x = l.fx + (tx - l.fx) * e;
-        const y = l.fy + (ty - l.fy) * e - Math.sin(k * Math.PI) * 30;
-        this.drawDrop(l.d, x, y, 1 - 0.55 * e, now);
-        if (k >= 1) {
-          l.s = S.InLake;
-          this.addRipple(tx, ty, 26, l.d.type === 'grey' ? '#a8a8b4' : '#9fd3ff');
-        }
-      }
+        drops.push({
+          d: l.d,
+          x: l.fx + (tx - l.fx) * e,
+          y: l.fy + (ty - l.fy) * e - Math.sin(k * Math.PI) * 30,
+          r: this.size(l.d),
+          mag: l.mag,
+          alpha: 1,
+          fly: Math.max(0.001, k),
+        });
+      } else if (l.s === S.InLake) lake.push({ d: l.d, lx: l.lx, ly: l.ly, born: l.t0 });
     }
-
-    // ripples
-    g.lineWidth = 2;
-    this.ripples = this.ripples.filter((r) => {
-      const k = (now - r.t0) / 0.9;
-      if (k >= 1) return false;
-      g.strokeStyle = r.color;
-      g.globalAlpha = (1 - k) * 0.8;
-      g.beginPath();
-      g.ellipse(r.x, r.y, r.r * (0.3 + k), r.r * (0.3 + k) * 0.45, 0, 0, Math.PI * 2);
-      g.stroke();
-      if (!this.lowFx && !reduced && k < 0.6) {
-        g.beginPath();
-        g.ellipse(r.x, r.y, r.r * (0.1 + k * 0.6), r.r * (0.1 + k * 0.6) * 0.45, 0, 0, Math.PI * 2);
-        g.stroke();
-      }
-      return true;
-    });
-    g.globalAlpha = 1;
-
-    // grey names flicker by faintly
-    g.font = '16px "EB Garamond", Georgia, serif';
-    g.textAlign = 'center';
-    this.ghosts = this.ghosts.filter((gh) => {
-      const k = (now - gh.t0) / 1.1;
-      if (k >= 1) return false;
-      g.fillStyle = `rgba(225,225,235,${0.55 * (1 - k)})`;
-      g.fillText(gh.text, gh.x, gh.y);
-      return true;
-    });
+    const f: FrameState = {
+      now,
+      t,
+      mode: this.mode,
+      endAt: this.endAt,
+      w: this.w,
+      h: this.h,
+      ground: this.ground,
+      drops,
+      lake,
+      ripples: this.ripples,
+      scene: this.scene,
+      sceneAlpha,
+      reduced,
+      lowFx: this.lowFx,
+      held: this.holder !== null,
+      pointerX: this.pointerX,
+    };
+    this.renderer.render(f);
   }
 
   private step(t: number, now: number): void {
+    const dtGame = Math.max(0, t - this.lastT);
+    this.lastT = t;
     const sec = Math.max(0, RAIN_SECONDS - Math.floor(t));
     if (sec !== this.lastSecond) {
       this.lastSecond = sec;
@@ -419,198 +557,59 @@ export class Rain {
       this.lastEra = era;
       this.ev.onEra(era);
     }
+    this.updateFocus();
     const top = -40;
     for (const l of this.live) {
       const d = l.d;
       if (l.s === S.Pending && t >= d.spawn) {
         l.s = S.Falling;
+        l.prog = (t - d.spawn) / d.fall;
         this.ev.onSpawn(d);
       }
       if (l.s !== S.Falling) continue;
-      const p = (t - d.spawn) / d.fall;
+      const sched = (t - d.spawn) / d.fall;
+      const target = this.targetRate(l, t, sched);
+      if (target === 1 && l.rate === 1 && sched - l.prog < 1e-4) {
+        // the common case: exactly on schedule, whatever the frame rate
+        l.prog = sched;
+      } else {
+        // ease toward the target speed over ~0.2 game seconds (instant when frozen)
+        l.rate += (target - l.rate) * (1 - Math.exp(-Math.min(0.25, dtGame) * 9));
+        if (target === 0 && l.rate < 0.02) l.rate = 0;
+        if (Math.abs(l.rate - 1) < 0.01 && target === 1) l.rate = 1;
+        if (l.rate < 1 && l.d.id === this.focusId) l.slowUsed += dtGame;
+        // never ahead of the schedule; back on it exactly once caught up
+        l.prog = Math.min(sched, l.prog + (dtGame / d.fall) * l.rate);
+      }
       l.x = this.colX + d.x * this.colW;
-      l.y = top + p * (this.ground - top);
-      if (p >= 1) {
+      if (l.mag > 0) {
+        // a swollen drop slides in from the edge so its whole name stays on screen
+        const r = this.radius(l) + 10;
+        l.x += (clamp(l.x, r, this.w - r) - l.x) * l.mag;
+      }
+      l.y = top + l.prog * (this.ground - top);
+      if (l.prog >= 1 - 1e-9) {
         if (d.type === 'last') {
           l.y = this.ground;
           this.catch(l, true);
           continue;
         }
         l.s = S.Gone;
-        this.ev.onMissed(d);
-        if (d.type === 'grey') this.ghosts.push({ x: clamp(l.x, 60, this.w - 60), y: this.ground - 12, t0: now, text: this.ev.greyLabel(d) });
-        else this.addRipple(l.x, this.ground, 18, 'rgba(241,232,212,0.6)');
+        if (this.focusId === d.id) this.focusId = null;
+        this.ev.onMissed(d, l.x, this.ground);
+        if (d.type !== 'grey') this.addRipple(l.x, this.ground, 18, 'rgba(241,232,212,0.6)', 'miss');
       }
     }
     if (t >= RAIN_SECONDS) {
-      // rain stops: anything still in the air (none by schedule) lands quietly
+      // rain stops: anything still in the air lands quietly
       for (const l of this.live) if (l.s === S.Falling || l.s === S.Pending) l.s = S.Gone;
       this.mode = 'after';
+      this.endAt = now;
+      this.focusId = null;
       this.releaseHold();
       this.clock.stop();
       this.ev.onEnd();
     }
-  }
-
-  private lakeCache: HTMLCanvasElement | null = null;
-  private grain: CanvasPattern | null = null;
-
-  /** Painted water: deep gradient, soft horizontal streaks and grain, cached per size. */
-  private lakeLayer(): HTMLCanvasElement {
-    const w = Math.max(1, this.w);
-    const hh = Math.max(1, this.h - this.ground + 8);
-    if (this.lakeCache && this.lakeCache.width === w && this.lakeCache.height === hh) return this.lakeCache;
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = hh;
-    const g = c.getContext('2d')!;
-    const grad = g.createLinearGradient(0, 0, 0, hh);
-    grad.addColorStop(0, '#2a5578');
-    grad.addColorStop(0.25, '#1b3a5a');
-    grad.addColorStop(1, '#081424');
-    g.fillStyle = grad;
-    g.fillRect(0, 0, w, hh);
-    const side = g.createLinearGradient(0, 0, w, 0);
-    side.addColorStop(0, 'rgba(4,10,20,0.45)');
-    side.addColorStop(0.5, 'rgba(4,10,20,0)');
-    side.addColorStop(1, 'rgba(4,10,20,0.45)');
-    g.fillStyle = side;
-    g.fillRect(0, 0, w, hh);
-    const r = prng(404);
-    for (let i = 0; i < 70; i++) {
-      const y = r() * hh;
-      g.fillStyle = `rgba(180,215,240,${0.03 + r() * 0.06 * (1 - y / hh)})`;
-      g.fillRect(r() * w, y, 20 + r() * 90, 1);
-    }
-    this.lakeCache = c;
-    return c;
-  }
-
-  /** Subtle paper-like grain over the whole scene (one small tile, repeated). */
-  private drawGrain(): void {
-    if (this.lowFx) return;
-    if (!this.grain) {
-      const t = document.createElement('canvas');
-      t.width = t.height = 96;
-      const g = t.getContext('2d')!;
-      const img = g.createImageData(96, 96);
-      const r = prng(1987);
-      for (let i = 0; i < img.data.length; i += 4) {
-        const v = r() * 255;
-        img.data[i] = img.data[i + 1] = img.data[i + 2] = v;
-        img.data[i + 3] = 14;
-      }
-      g.putImageData(img, 0, 0);
-      this.grain = this.g.createPattern(t, 'repeat');
-    }
-    if (!this.grain) return;
-    this.g.fillStyle = this.grain;
-    this.g.fillRect(0, 0, this.w, this.h);
-  }
-
-  private drawLake(now: number, reduced: boolean): void {
-    const g = this.g;
-    const y0 = this.ground;
-    const amp = reduced ? 0 : 3;
-    const surface = (x: number) => y0 + Math.sin(x * 0.03 + now * 1.3) * amp + Math.sin(x * 0.011 - now * 0.7) * amp * 0.6;
-    g.save();
-    g.beginPath();
-    g.moveTo(0, y0);
-    for (let x = 0; x <= this.w + 12; x += 12) g.lineTo(x, surface(x));
-    g.lineTo(this.w, this.h);
-    g.lineTo(0, this.h);
-    g.closePath();
-    g.clip();
-    g.drawImage(this.lakeLayer(), 0, y0 - 4);
-    if (!this.lowFx) {
-      // moonlight / lamplight shimmer on the water
-      const cx = this.w * 0.72;
-      for (let i = 0; i < 9; i++) {
-        const yy = y0 + 8 + i * ((this.h - y0) / 10);
-        const k = 0.5 + 0.5 * Math.sin(now * (reduced ? 0 : 1.6) + i * 1.7);
-        const len = (34 - i * 2.2) * (0.6 + 0.4 * k);
-        g.fillStyle = `rgba(243,210,142,${0.1 + 0.22 * k * (1 - i / 10)})`;
-        g.fillRect(cx - len / 2 + Math.sin(i * 2.3 + now * 0.5) * 6, yy, len, 1.5);
-      }
-    }
-    g.restore();
-    // gilded shoreline
-    g.beginPath();
-    for (let x = 0; x <= this.w + 12; x += 12) (x === 0 ? g.moveTo(x, surface(x)) : g.lineTo(x, surface(x)));
-    g.strokeStyle = 'rgba(214,170,90,0.7)';
-    g.lineWidth = 1.5;
-    g.stroke();
-    for (const l of this.live) {
-      if (l.s !== S.InLake) continue;
-      const x = l.lx * this.w;
-      const y = y0 + l.ly * (this.h - y0);
-      const d = l.d;
-      if (d.type === 'grey') {
-        g.fillStyle = '#8d8d99';
-        g.beginPath();
-        g.ellipse(x, y, 7, 4.5, 0, 0, Math.PI * 2);
-        g.fill();
-      } else {
-        const r = d.type === 'big' ? 8 : d.type === 'last' ? 8 : 5.5;
-        const c = d.type === 'big' ? '#e2b65c' : d.type === 'last' ? '#ffffff' : '#8fd0ff';
-        g.fillStyle = c;
-        g.globalAlpha = 0.25;
-        g.beginPath();
-        g.arc(x, y, r * 2.2, 0, Math.PI * 2);
-        g.fill();
-        g.globalAlpha = 1;
-        g.beginPath();
-        g.arc(x, y, r, 0, Math.PI * 2);
-        g.fill();
-      }
-    }
-  }
-
-  private drawDrop(d: Scheduled, x: number, y: number, scale: number, now: number): void {
-    const g = this.g;
-    const r = this.size(d) * scale;
-    if (d.type === 'grey') {
-      g.strokeStyle = 'rgba(205,205,215,0.5)';
-      g.lineWidth = 2 * scale;
-      g.beginPath();
-      g.moveTo(x, y - 34 * scale);
-      g.lineTo(x, y);
-      g.stroke();
-      return;
-    }
-    if (d.isFeatured || d.type === 'last' || d.type === 'big') {
-      const halo = g.createRadialGradient(x, y, r * 0.5, x, y, r * 3);
-      const c = d.type === 'last' ? '255,255,255' : '240,196,96';
-      const pulse = d.isFeatured ? 0.35 + 0.15 * Math.sin(now * 4) : 0.3;
-      halo.addColorStop(0, `rgba(${c},${pulse})`);
-      halo.addColorStop(1, `rgba(${c},0)`);
-      g.fillStyle = halo;
-      g.beginPath();
-      g.arc(x, y, r * 3, 0, Math.PI * 2);
-      g.fill();
-    }
-    const grad = g.createLinearGradient(x - r, y - r * 2, x + r, y + r);
-    if (d.type === 'big') {
-      grad.addColorStop(0, '#f6d78f');
-      grad.addColorStop(1, '#a8741f');
-    } else if (d.type === 'last') {
-      grad.addColorStop(0, '#ffffff');
-      grad.addColorStop(1, '#cfd8e6');
-    } else {
-      grad.addColorStop(0, '#bfe6ff');
-      grad.addColorStop(1, '#2f74c0');
-    }
-    g.fillStyle = grad;
-    g.beginPath();
-    g.moveTo(x, y - r * 2.1);
-    g.bezierCurveTo(x + r * 0.35, y - r * 1.2, x + r, y - r * 0.6, x + r, y);
-    g.arc(x, y, r, 0, Math.PI);
-    g.bezierCurveTo(x - r, y - r * 0.6, x - r * 0.35, y - r * 1.2, x, y - r * 2.1);
-    g.fill();
-    g.fillStyle = 'rgba(255,255,255,0.55)';
-    g.beginPath();
-    g.ellipse(x - r * 0.38, y - r * 0.2, r * 0.18, r * 0.36, -0.4, 0, Math.PI * 2);
-    g.fill();
   }
 
   /** for the lake band height (cards are positioned above it) */

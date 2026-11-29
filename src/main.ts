@@ -31,11 +31,13 @@ import * as hud from './hud';
 import * as screens from './screens';
 import type { AppState, Nav, ScreenId } from './screens';
 
-// Dev-only helpers for manual testing: ?speed=4 (time multiplier), ?from=100 (start at elapsed second).
+// Dev-only helpers for manual testing: ?speed=4 (time multiplier), ?from=100 or ?t=100 (start at
+// elapsed second), ?gl=0 (force the 2D painter). Production ignores all of them: real time only.
 const params = new URLSearchParams(location.search);
 const DEV = import.meta.env.DEV;
 const speed = DEV ? Math.max(0.1, Math.min(20, Number(params.get('speed')) || 1)) : 1;
-const from = DEV ? Math.max(0, Math.min(RAIN_SECONDS - 1, Number(params.get('from')) || 0)) : 0;
+const from = DEV ? Math.max(0, Math.min(RAIN_SECONDS - 1, Number(params.get('from') ?? params.get('t')) || 0)) : 0;
+const glOff = DEV && params.get('gl') === '0';
 
 const state: AppState = {
   played: false,
@@ -79,12 +81,16 @@ const rain = new Rain(
       const next = ERAS[i + 1];
       preload(DROPS.filter((d) => (d.era === era.id || d.era === next?.id) && d.type !== 'grey' && d.rain !== false).map((d) => d.id));
       setRainIntensity(RAIN_LEVEL[era.id] ?? 0.3);
+      hud.eraCard(i);
     },
     onSpawn(d) {
       if (d.type === 'last') hud.subtitle(t('rain.lastLine'), 6800, 'last');
     },
-    onMissed(d) {
-      if (d.type === 'grey') return;
+    onMissed(d, x, y) {
+      if (d.type === 'grey') {
+        hud.ghost(dropName(d), Math.max(70, Math.min(window.innerWidth - 70, x)), y - 14);
+        return;
+      }
       narrate(d.id);
       hud.subtitle(dropName(d), SUBTITLE_MS);
     },
@@ -110,6 +116,7 @@ const rain = new Rain(
       stopRainBed(1.2);
       preloadRecitation();
       riseTone(2.2);
+      hud.letterbox(true);
       hud.transform(() => undefined);
     },
     onHold(on) {
@@ -118,12 +125,34 @@ const rain = new Rain(
       hud.setPausedNote(on);
       hud.hideMini();
     },
-    greyLabel: (d) => dropName(d),
+    labelRadius: (d) => hud.measureDropLabel(dropName(d)),
+    focusLabel: (d, x, y, r, k) => hud.setDropLabel(d ? dropName(d) : null, x, y, r, k),
   },
   speed,
 );
 
 if (DEV) Object.assign(window, { __rain: rain, __audio: audioMod });
+
+// ---------- three.js painter: a lazy chunk, loaded after the opening screen has painted ----------
+function loadCinema(): void {
+  if (glOff) return;
+  const go = () =>
+    import('./gl/cinema')
+      .then((m) => {
+        const r = m.createCinema(rain2dCanvas, () => {
+          // WebGL context lost: the 2D painter takes over for the rest of the session
+          rain.fallbackTo2D();
+        });
+        if (r) rain.useRenderer(r);
+        if (DEV) Object.assign(window, { __cinema: r });
+      })
+      .catch(() => {
+        /* chunk failed to load (offline?): the 2D painter stays */
+      });
+  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void }).requestIdleCallback;
+  requestAnimationFrame(() => requestAnimationFrame(() => (idle ? idle(go, { timeout: 600 }) : window.setTimeout(go, 50))));
+}
+const rain2dCanvas = $('#sky') as HTMLCanvasElement;
 
 function reportTiming(): void {
   if (timing.length < 2) return;
@@ -148,6 +177,7 @@ const ringLoop = () => {
 // ---------- navigation ----------
 function show(id: ScreenId): void {
   if (id !== 'verse') stopRecitation();
+  hud.letterbox(false);
   screen = id;
   document.body.dataset.screen = id;
   if (id !== 'rain') hud.showHud(false);
@@ -255,6 +285,7 @@ async function boot(): Promise<void> {
   document.body.classList.toggle('reduced', isReduced());
   show('opening');
   requestAnimationFrame(ringLoop);
+  loadCinema();
 }
 
 void boot();
