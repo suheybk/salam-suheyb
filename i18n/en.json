@@ -115,7 +115,7 @@
   },
   "hunt": {
     "title": "Next, the streets: a treasure hunt in Istanbul",
-    "subtitle": "Sultanahmet, Hagia Sophia, Bâb-ı Âlî and around",
+    "subtitle": "Around Sultanahmet (Hagia Sophia, Bâb-ı Âlî); 20–35 minutes",
     "join": "Count me in",
     "noted": "Noted, thank you",
     "more": "More",
@@ -157,7 +157,7 @@
       "desc": "Language exchange meetups; it began in Istanbul and has been Tabadul Ankara for more than eight years. Venues: 7K Coffee, Mekan Kafe"
     },
     "sabah-namazi-programlari": {
-      "desc": "Gatherings that made me who I am, simply by taking part",
+      "desc": "Those who meet at the mosque for the dawn prayer, who listen to the Qur'an while running afterwards, who ride to the mosque on their motorbikes, who go to the mosque with their students, and others like them.",
       "name": "Dawn prayer gatherings"
     },
     "yazilimci-bulusmalari": {
@@ -205,12 +205,6 @@
     },
     "sirat": {
       "desc": "A Qur'anic geocaching game"
-    },
-    "hicret": {
-      "desc": ""
-    },
-    "nur-emanet-yolu": {
-      "desc": ""
     },
     "geo-tafakkur": {
       "desc": ""
@@ -405,20 +399,20 @@
       "when": "2026, Istanbul"
     },
     "stk-fuari": {
-      "desc": "Looking for help, and the partners we found",
+      "desc": "The fair of the Union of NGOs of the Islamic World; a VR film of the unseen lands of the ummah, olive oil and za'atar from Palestine",
       "when": "26–27 November 2026",
       "name": "NGO Fair"
     },
     "sharq-forum": {
-      "desc": "Listening to the ummah's troubles; streets seen through a VR headset; olive oil and za'atar from Palestine",
+      "desc": "Listening to the concerns of the ummah",
       "when": "28 November 2026"
     },
     "muslim-tech": {
       "desc": "Technology and the ummah at the same table",
-      "when": "29 November 2026"
+      "when": "29 November 2026, MTF"
     },
     "web-summit-qatar": {
-      "desc": "The Doha skyline",
+      "desc": "Accepted with 632games.com and didatasarim.com",
       "when": "31 January – 3 February 2027, Doha",
       "name": "Accepted to Web Summit Qatar"
     },

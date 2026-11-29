@@ -115,7 +115,7 @@
   },
   "hunt": {
     "title": "Sıra sokakta: İstanbul'da define avı",
-    "subtitle": "Sultanahmet, Ayasofya, Bâb-ı Âlî ve çevresi",
+    "subtitle": "Sultanahmet ve çevresi (Ayasofya, Bâb-ı Âlî); 20–35 dakika",
     "join": "Ben de gelirim",
     "noted": "Kaydettik, teşekkürler",
     "more": "Fazlası",
@@ -151,7 +151,7 @@
       "desc": "Dil değişim buluşmaları; İstanbul'da başladı, sekiz yılı aşkın süredir Tabadul Ankara. Mekânlar: 7K Coffee, Mekan Kafe"
     },
     "sabah-namazi-programlari": {
-      "desc": "Katıldığım için beni ben yapan buluşmalar"
+      "desc": "Sabah namazı için camide buluşanlar, sonrasında koşu yaparken Kur'an dinleyenler, motorlarıyla camiye gidenler, öğrencileriyle camiye gidenler ve benzerleri."
     },
     "yazilimci-bulusmalari": {
       "desc": "Katıldığım için beni ben yapan buluşmalar"
@@ -197,12 +197,6 @@
     },
     "sirat": {
       "desc": "Kur'ânî geocaching oyunu"
-    },
-    "hicret": {
-      "desc": ""
-    },
-    "nur-emanet-yolu": {
-      "desc": ""
     },
     "geo-tafakkur": {
       "desc": ""
@@ -356,19 +350,19 @@
       "when": "2026, İstanbul"
     },
     "stk-fuari": {
-      "desc": "Yardım arayışı ve bulunan ortaklar",
+      "desc": "İslam Dünyası STK'lar Birliği fuarı; ümmetin görülmeyen topraklarına VR filmi, Filistin'den zeytinyağı ve zahter",
       "when": "26–27 Kasım 2026"
     },
     "sharq-forum": {
-      "desc": "Ümmetin derdini dinlemek; VR gözlüğünden sokaklar; Filistin'den zeytinyağı ve zahter",
+      "desc": "Ümmetin derdini dinlemek",
       "when": "28 Kasım 2026"
     },
     "muslim-tech": {
       "desc": "Teknoloji ve ümmet aynı masada",
-      "when": "29 Kasım 2026"
+      "when": "29 Kasım 2026, MTF"
     },
     "web-summit-qatar": {
-      "desc": "Doha silueti",
+      "desc": "632games.com ve didatasarim.com ile kabul edildi",
       "when": "31 Ocak – 3 Şubat 2027, Doha"
     },
     "wasiyet": {
