@@ -52,12 +52,16 @@ export const EMERGE = 26;
  * old scenery is swapped for the new one in a single frame while nothing of either shows.
  * Returns 0..1 (1 = the scenery is fully hidden).
  */
-export function eraVeil(t: number, reduced: boolean): number {
+/** scene changes inside the roots era (Mecca → Lahore → Canada), seconds; also under the mist */
+export const ROOTS_SCENES = [6.5, 12];
+
+export function eraVeil(t: number, reduced: boolean, extra: number[] = []): number {
   const half = reduced ? 0.45 : 1.25;
   const hold = reduced ? 0.12 : 0.22;
   let v = 0;
-  for (let i = 1; i < ERAS.length; i++) {
-    const d = Math.abs(t - ERAS[i].start);
+  const bounds = [...ERAS.slice(1).map((e) => e.start), ...extra];
+  for (const b of bounds) {
+    const d = Math.abs(t - b);
     if (d >= half) continue;
     const k = d <= hold ? 1 : 1 - (d - hold) / (half - hold);
     v = Math.max(v, k * k * (3 - 2 * k));

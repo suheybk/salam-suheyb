@@ -27,7 +27,10 @@
    is downloaded: CSP is same-origin); Latin names and numbers keep the serif of the rest */
 @font-face {
   font-family: 'DD Naskh';
+  /* Amiri first when installed: the same classical Naskh as the verse card */
   src:
+    local('Amiri'),
+    local('Amiri-Regular'),
     local('Noto Naskh Arabic'),
     local('NotoNaskhArabic-Regular'),
     local('Sakkal Majalla'),
@@ -46,7 +49,8 @@ html[lang='ur'] {
 
 html[lang='ar'] body,
 html[lang='ur'] body {
-  line-height: 1.6;
+  line-height: 1.7;
+  font-size: 19px;
 }
 
 *,
@@ -2323,4 +2327,666 @@ body:not([data-screen='opening']) .lang {
 /* reduced motion: a retiring caption leaves at once (no collapsing slot) */
 body.reduced .sub.out {
   display: none;
+}
+
+/* ======================= round 3: film captions, coach, tally, son card, HUD ======================= */
+/* captions: one line of centred serif text, no box; a soft scrim lies along the band while it shows */
+.cap-scrim {
+  position: absolute;
+  z-index: 14;
+  left: 0;
+  right: 0;
+  height: 64px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(4, 8, 18, 0), rgba(4, 8, 18, 0.62) 30%, rgba(4, 8, 18, 0.62) 70%, rgba(4, 8, 18, 0));
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  display: none;
+}
+
+body.in-game .cap-scrim {
+  display: block;
+}
+
+body.transforming .cap-scrim {
+  display: none;
+}
+
+.cap-scrim.on {
+  opacity: 1;
+}
+
+body.in-game .subs {
+  display: block;
+  height: 0;
+}
+
+.sub {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  margin: 0;
+  padding: 8px 4px 0;
+  max-height: none;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #fbf4e4;
+  font-family: var(--display);
+  font-size: var(--cap-size);
+  letter-spacing: 0.02em;
+  text-shadow:
+    0 0 2px rgba(3, 6, 14, 0.95),
+    0 1px 3px rgba(3, 6, 14, 0.9),
+    0 0 14px rgba(3, 6, 14, 0.8);
+  animation: cap-in 0.6s ease both;
+  transition: opacity 0.6s ease;
+}
+
+@keyframes cap-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.sub.out {
+  opacity: 0;
+  max-height: none;
+  padding-top: 8px;
+  padding-bottom: 0;
+  margin: 0;
+}
+
+.sub .sep {
+  color: rgba(243, 210, 142, 0.85);
+}
+
+/* not yet made: the same line, lighter and quieter (still > 7:1 on the scrim) */
+.sub .name.grey {
+  color: #d9d2c3;
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.sub .name.scene {
+  color: #f3d28e;
+}
+
+/* the first-time hints: a pulsing ring round the drop and one word under it */
+.coach {
+  position: absolute;
+  z-index: 17;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+  display: none;
+}
+
+body.in-game .coach {
+  display: block;
+}
+
+.coach.on {
+  opacity: 1;
+}
+
+.coach-ring {
+  position: absolute;
+  left: calc(var(--ring, 64px) / -2);
+  top: calc(var(--ring, 64px) / -2);
+  width: var(--ring, 64px);
+  height: var(--ring, 64px);
+  border-radius: 50%;
+  border: 1.5px solid rgba(243, 210, 142, 0.9);
+  box-shadow:
+    0 0 12px rgba(243, 210, 142, 0.45),
+    inset 0 0 10px rgba(243, 210, 142, 0.25);
+  animation: coach-pulse 1.4s ease-out infinite;
+}
+
+.coach.hold .coach-ring {
+  border-style: dashed;
+  animation-duration: 2.2s;
+}
+
+.coach-text {
+  position: absolute;
+  left: 50%;
+  top: calc(var(--ring, 64px) / 2 + 8px);
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: #f6dc9c;
+  text-shadow:
+    0 0 2px #000,
+    0 1px 3px rgba(0, 0, 0, 0.9),
+    0 0 10px rgba(3, 6, 14, 0.9);
+}
+
+@keyframes coach-pulse {
+  0% {
+    transform: scale(0.82);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.25);
+    opacity: 0.15;
+  }
+}
+
+/* the tally: there from the first second, counting from 0 */
+.tally {
+  opacity: 1;
+  top: calc(var(--safe-t) + 30px);
+  left: calc(50% + 50px);
+}
+
+.tally.bump {
+  animation: tally-bump 0.5s ease-out;
+}
+
+@keyframes tally-bump {
+  35% {
+    transform: scale(1.22);
+    border-color: #f3d28e;
+    box-shadow: 0 0 14px rgba(243, 210, 142, 0.6);
+  }
+}
+
+.fly-drop {
+  position: absolute;
+  z-index: 26;
+  width: 18px;
+  height: 24px;
+  pointer-events: none;
+}
+
+.fly-ico {
+  width: 18px;
+  height: 24px;
+  fill: #f3c66e;
+  stroke: #fff2cf;
+  stroke-width: 1;
+  filter: drop-shadow(0 0 6px rgba(243, 198, 110, 0.9));
+}
+
+.fly-ico .glint {
+  fill: none;
+}
+
+/* the caught name: an ink edge, holds about a second and a half */
+.catch-name {
+  color: #f8d98f;
+  -webkit-text-stroke: 0.35px rgba(40, 24, 6, 0.9);
+  text-shadow:
+    0 0 2px rgba(20, 12, 2, 1),
+    0 1px 3px rgba(3, 6, 14, 0.95),
+    0 0 12px rgba(3, 6, 14, 0.9),
+    0 0 24px rgba(3, 6, 14, 0.6);
+  animation: rise-name2 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+@keyframes rise-name2 {
+  0% {
+    opacity: 0;
+    transform: translateY(12px) scale(0.94);
+  }
+  12% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  78% {
+    opacity: 1;
+    transform: translateY(-18px);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-30px);
+  }
+}
+
+/* paused: a faint single line, no box */
+.pause-note {
+  background: none;
+  border: 0;
+  padding: 2px 0;
+  font-size: 16px;
+  letter-spacing: 0.06em;
+  color: rgba(246, 236, 214, 0.85);
+  text-shadow:
+    0 0 2px #000,
+    0 1px 4px rgba(3, 6, 14, 0.9);
+}
+
+/* the last era's card on the water: kicker, "Son damla", the closing line (the film's one italic) */
+.last-line {
+  background: none;
+  border: 0;
+  padding: 6px 8px 0;
+  font-style: normal;
+  text-shadow:
+    0 0 2px rgba(3, 6, 14, 0.95),
+    0 1px 3px rgba(3, 6, 14, 0.9),
+    0 0 16px rgba(3, 6, 14, 0.85);
+}
+
+body.in-game .last-line {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.son-title {
+  font-size: clamp(22px, calc(1.2vw + 12px), 32px);
+  letter-spacing: 0.08em;
+  color: #fbf4e4;
+}
+
+.son-line {
+  font-style: italic;
+  font-size: clamp(17px, calc(0.8vw + 11px), 24px);
+  color: #f3e4c2;
+}
+
+.last-line .era-kicker {
+  margin-bottom: 4px;
+}
+
+/* a lighter HUD: a smaller dial, which steps back while a chapter title shows */
+.dial {
+  width: 80px;
+  height: 80px;
+  transition:
+    top 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    height 0.8s cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 0.5s ease;
+}
+
+.dial-text {
+  font-size: 28px;
+}
+
+body.titling .dial:not(.center),
+body.titling .year,
+body.titling .tally {
+  opacity: 0.5;
+}
+
+.year,
+.tally {
+  transition: opacity 0.5s ease;
+}
+
+@media (min-width: 1100px) and (min-height: 760px) {
+  .dial {
+    width: 100px;
+    height: 100px;
+  }
+  .dial-text {
+    font-size: 34px;
+  }
+  .year {
+    padding: 8px 14px;
+  }
+  .year-g {
+    font-size: 26px;
+  }
+  .year-h {
+    font-size: 18px;
+  }
+  .tally {
+    top: calc(var(--safe-t) + 38px);
+    left: calc(50% + 62px);
+    height: 36px;
+    font-size: 20px;
+  }
+  .sound {
+    min-width: 54px;
+    min-height: 54px;
+  }
+  .era-card,
+  .pause-note {
+    top: calc(var(--safe-t) + 124px);
+  }
+}
+
+/* the prompt under 2:3: a gold, gently pulsing invitation */
+.dial-tap.invite {
+  color: #f3d28e;
+  font-weight: 600;
+  font-size: 22px;
+  animation:
+    fade 0.8s ease both,
+    invite 2.2s ease-in-out 0.8s infinite;
+}
+
+@keyframes invite {
+  0%,
+  100% {
+    opacity: 1;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  }
+  50% {
+    opacity: 0.8;
+    text-shadow:
+      0 1px 3px rgba(0, 0, 0, 0.9),
+      0 0 16px rgba(243, 210, 142, 0.7);
+  }
+}
+
+/* the ending: the gilt frame steps inside the letterbox, never through the bars */
+#app::after,
+#app::before {
+  transition:
+    top 1.6s cubic-bezier(0.6, 0, 0.2, 1),
+    bottom 1.6s cubic-bezier(0.6, 0, 0.2, 1);
+}
+
+body.letterbox #app::after {
+  top: calc(9vh + 6px);
+  bottom: calc(9vh + 6px);
+}
+
+body.letterbox #app::before {
+  top: calc(9vh + 2px);
+  bottom: calc(9vh + 2px);
+}
+
+/* the language picker: a chevron */
+.lang select {
+  padding-inline-end: 36px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23d6aa5a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-size: 12px 8px;
+  background-position: right 14px center;
+}
+
+[dir='rtl'] .lang select {
+  background-position: left 14px center;
+}
+
+/* the first seconds' hint: a caption line like the names (no box) */
+.hint {
+  background: none;
+  border: 0;
+  padding: 8px 4px 0;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-family: var(--display);
+  color: #f6e7c4;
+  text-shadow: 0 0 2px rgba(3, 6, 14, 0.95), 0 1px 3px rgba(3, 6, 14, 0.9), 0 0 14px rgba(3, 6, 14, 0.8);
+}
+
+/* ======================= round 3: screens after the rain ======================= */
+/* lake: names as drops resting on water — one drop glyph for all, caught filled gold, missed hollow
+   but fully readable */
+.gem {
+  width: 16px;
+  height: 20px;
+  border: 0 !important;
+  border-radius: 0;
+  background: none !important;
+  box-shadow: none !important;
+  display: inline-grid;
+  place-items: center;
+}
+
+.gem::before {
+  content: none !important;
+}
+
+.gem::after {
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 5px;
+  margin-top: 1px;
+  background: radial-gradient(closest-side, rgba(150, 200, 255, 0.4), rgba(150, 200, 255, 0)) !important;
+  opacity: 1 !important;
+}
+
+.gem-ico {
+  width: 16px;
+  height: 20px;
+  overflow: visible;
+  fill: #7fb6f0;
+  stroke: #d8ecff;
+  stroke-width: 1.1;
+  filter: drop-shadow(0 0 5px rgba(140, 200, 255, 0.55));
+}
+
+.t-big .gem,
+.t-grey .gem,
+.t-last .gem {
+  width: 16px;
+  height: 20px;
+}
+
+.drop-btn.caught .gem-ico,
+.lake-legend .lg.caught .gem-ico {
+  fill: #e9b85a;
+  stroke: #fff2cf;
+  filter: drop-shadow(0 0 6px rgba(240, 190, 90, 0.75));
+}
+
+.drop-btn.caught .gem::after,
+.lake-legend .lg.caught .gem::after {
+  background: radial-gradient(closest-side, rgba(243, 200, 110, 0.6), rgba(243, 200, 110, 0)) !important;
+}
+
+.drop-btn.missed .gem-ico,
+.lake-legend .lg.missed .gem-ico {
+  fill: none;
+  stroke: #e6dccb;
+  stroke-width: 1.3;
+  filter: none;
+}
+
+.drop-btn.missed .gem::after,
+.lake-legend .lg.missed .gem::after {
+  opacity: 0.35 !important;
+}
+
+.drop-btn.missed,
+.lake-legend .lg.missed {
+  color: #ebe3d2;
+}
+
+.drop-btn,
+.drop-btn.feat .drop-label {
+  font-weight: 400;
+}
+
+.drop-btn.caught .drop-label {
+  font-weight: 600;
+}
+
+/* the drop card: sized to what it says, centred, on every screen */
+.backdrop {
+  align-items: center;
+  padding: 24px 16px;
+}
+
+.sheet {
+  width: auto;
+  min-width: min(300px, 100%);
+  max-width: min(440px, 100%);
+  max-height: 80dvh;
+  border-radius: 3px;
+  padding: 22px 24px 18px;
+  animation: pop 0.18s ease-out;
+}
+
+.sheet-actions {
+  justify-content: center;
+  margin-top: 14px;
+}
+
+/* support: a quiet invitation — four round marks, lightly drawn */
+.support-card.invite .pledge-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+@media (max-width: 380px) {
+  .support-card.invite .pledge-grid {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 12px;
+  }
+}
+
+.support-card.invite .pledge {
+  min-height: 0;
+  padding: 4px 0 6px;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  gap: 6px;
+}
+
+.support-card.invite .pledge .pledge-icon {
+  box-sizing: content-box;
+  width: 28px;
+  height: 28px;
+  padding: 14px;
+  border-radius: 50%;
+  border: 1px solid rgba(138, 100, 32, 0.6);
+  background: rgba(255, 252, 244, 0.45);
+  transition:
+    background 0.2s,
+    border-color 0.2s;
+}
+
+.support-card.invite .pledge:hover .pledge-icon {
+  border-color: var(--gold-deep);
+}
+
+.support-card.invite .pledge-label {
+  font-size: 17px;
+  font-weight: 400;
+  margin: 0;
+}
+
+.support-card.invite .pledge-state {
+  position: static;
+  min-height: 1.1em;
+  font-size: 16px;
+  color: var(--crimson);
+}
+
+.support-card.invite .pledge-check {
+  top: 0;
+  inset-inline-end: calc(50% - 34px);
+  width: 22px;
+  height: 22px;
+}
+
+.support-card.invite .pledge.on {
+  background: none;
+  color: var(--ink);
+  border: 0;
+  box-shadow: none;
+}
+
+.support-card.invite .pledge.on .pledge-icon {
+  background: var(--navy-2);
+  border-color: var(--gold);
+  stroke: #f3d28e;
+}
+
+/* form: the four ways are one group — "any one of these is enough" */
+.name-field {
+  margin-bottom: 14px;
+}
+
+.anyone {
+  margin: 0;
+  padding: 18px 16px 14px;
+  border: 1px solid rgba(138, 100, 32, 0.55);
+  border-radius: 4px;
+  min-width: 0;
+}
+
+.anyone legend {
+  padding: 0 10px;
+  margin: 0 auto;
+  font-family: var(--display);
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--crimson);
+  text-align: center;
+}
+
+.anyone legend span::before,
+.anyone legend span::after {
+  content: '·';
+  color: var(--gold);
+  margin: 0 8px;
+}
+
+/* thanks: one primary, one secondary, the rest quiet links */
+.quiet-links {
+  display: flex !important;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 6px;
+}
+
+.linkish {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.linkish .ico {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hunt .more {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 8px;
+}
+
+.hunt .more[hidden] {
+  display: none;
+}
+
+.hunt-actions .btn {
+  min-width: min(240px, 100%);
+}
+
+/* the name in the lens never breaks inside a word (the type shrinks instead) */
+.loupe-name {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+.cap-scrim {
+  height: 72px;
+  background: linear-gradient(180deg, rgba(4, 8, 18, 0), rgba(4, 8, 18, 0.74) 28%, rgba(4, 8, 18, 0.74) 72%, rgba(4, 8, 18, 0));
 }

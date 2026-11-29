@@ -190,7 +190,7 @@ export class Renderer2D implements SceneRenderer {
         g.ellipse(x, y, 7, 4.5, 0, 0, Math.PI * 2);
         g.fill();
       } else {
-        const r = d.type === 'big' ? 8 : d.type === 'last' ? 8 : 5.5;
+        const r = d.type === 'big' ? 10 : d.type === 'last' ? 10 : 7.5;
         const c = d.type === 'big' ? '#e2b65c' : d.type === 'last' ? '#ffffff' : '#8fd0ff';
         g.fillStyle = c;
         g.globalAlpha = 0.25;

@@ -26,7 +26,9 @@
     "timeLeft": "Time left: {n} seconds",
     "hijri": "{y} AH",
     "yearLabel": "Year {g}, Hijri {h}",
-    "paused": "Paused — release to continue"
+    "paused": "Paused — release to continue",
+    "holdHint": "Rest a finger near a drop",
+    "hoverHint": "Rest the pointer on a drop"
   },
   "era": {
     "kokler": "Roots, 1987–2009",

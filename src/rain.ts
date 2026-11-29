@@ -67,6 +67,8 @@ interface Live {
   caughtAt: number;
   landedAt: number;
   magWant: number;
+  /** sideways offset that keeps two drops from ever overlapping (eased) */
+  ox: number;
 }
 
 export interface RainEvents {
@@ -87,6 +89,8 @@ export interface RainEvents {
   labelRadius(d: Scheduled): number;
   /** every frame: the magnified drop (or null) and where its label goes */
   focusLabel(d: Scheduled | null, x: number, y: number, r: number, k: number, full: number): void;
+  /** first-time hints over a drop: tap it, then rest a finger near one (null: none) */
+  coach(kind: 'tap' | 'hold' | null, x: number, y: number, r: number): void;
 }
 
 export class Rain {
@@ -198,8 +202,9 @@ export class Rain {
       fx: 0,
       fy: 0,
       // the last drop rests at the centre of the lake, where the camera settles at the end
-      lx: d.type === 'last' ? 0.5 : 0.04 + hash01(d.id) * 0.92,
-      ly: d.type === 'last' ? 0.22 : 0.25 + hash01(d.id + '~') * 0.55,
+      // lake slots lie below the caption line, so arriving drops are never hidden by a name
+      lx: d.type === 'last' ? 0.5 : 0.05 + hash01(d.id) * 0.9,
+      ly: d.type === 'last' ? 0.52 : 0.42 + hash01(d.id + '~') * 0.5,
       prog: 0,
       rate: 1,
       slowUsed: 0,
@@ -208,6 +213,7 @@ export class Rain {
       caughtAt: 0,
       landedAt: 0,
       magWant: 0,
+      ox: 0,
     }));
     this.ripples = [];
     this.caught.clear();
@@ -216,6 +222,8 @@ export class Rain {
     this.lastT = offset;
     this.scene = null;
     this.focusId = null;
+    this.coachTapDone = this.coachHoldDone = false;
+    this.coachHoldUntil = 0;
     this.mode = 'rain';
     this.endAt = 0;
     this.top = topTarget();
@@ -252,7 +260,8 @@ export class Rain {
   private size(d: Scheduled): number {
     const base = d.type === 'big' ? 22 : d.type === 'last' ? 15 : d.type === 'grey' ? 3 : 11;
     // phones: drops read a little larger (the hit area is at least MIN_HIT anyway)
-    const k = this.w < 360 ? 1.06 : this.w < 640 ? 1.18 : 1;
+    // phones: a blue drop stands ~44 pt tall; large screens: drops grow with the viewport
+    const k = this.w < 360 ? 1.2 : this.w < 640 ? 1.32 : Math.max(1, Math.min(1.5, Math.min(this.w, this.h) / 740));
     return base * (d.isFeatured ? FEATURED_SCALE : 1) * k;
   }
 
@@ -438,6 +447,7 @@ export class Rain {
     l.landedAt = 0;
     if (this.focusId === l.d.id) this.focusId = null;
     this.caught.add(l.d.id);
+    this.coachTapDone = true;
     if (!auto) this.addRipple(l.x, l.y, l.d.type === 'big' ? 46 : 30, l.d.type === 'grey' ? '#c9c9d2' : '#f1e8d4', 'air');
     if (l.d.type === 'big' && l.d.scene) {
       this.scene = l.d.scene;
@@ -543,6 +553,70 @@ export class Rain {
     return rate;
   }
 
+  /**
+   * Two drops never overlap: when their paths would cross they lean apart sideways (eased, so it
+   * reads as wind, not a jump). Hit-testing follows, since it uses the drawn position.
+   */
+  private separate(dt: number): void {
+    if (dt <= 0) return;
+    const fs = this.live.filter((l) => l.s === S.Falling && l.d.type !== 'grey');
+    const want = new Map<Live, number>();
+    for (const l of fs) want.set(l, 0);
+    for (let i = 0; i < fs.length; i++)
+      for (let j = i + 1; j < fs.length; j++) {
+        const a = fs[i];
+        const b = fs[j];
+        const ra = this.size(a.d);
+        const rb = this.size(b.d);
+        if (Math.abs(a.by - b.by) > (ra + rb) * 2.3) continue;
+        const ax = this.colX + a.d.x * this.colW;
+        const bx = this.colX + b.d.x * this.colW;
+        const minDx = (ra + rb) * 1.25 + 10;
+        const dx = bx - ax;
+        if (Math.abs(dx) >= minDx) continue;
+        const push = ((minDx - Math.abs(dx)) / 2) * (dx >= 0 ? 1 : -1);
+        want.set(a, want.get(a)! - push);
+        want.set(b, want.get(b)! + push);
+      }
+    const k = 1 - Math.exp(-dt * 5);
+    for (const l of this.live) {
+      if (l.s !== S.Falling) continue;
+      l.ox += ((want.get(l) ?? 0) - l.ox) * k;
+      const r = this.size(l.d) + 8;
+      const x0 = this.colX + l.d.x * this.colW;
+      l.ox = clamp(x0 + l.ox, r, this.w - r) - x0;
+    }
+  }
+
+  // ---------- first-time hints: tap a drop; then rest a finger near one ----------
+  private coachTapDone = false;
+  private coachHoldDone = false;
+  private coachHoldUntil = 0;
+  private updateCoach(now: number): void {
+    if (this.mode !== 'rain' || this.holder !== null) return this.ev.coach(null, 0, 0, 0);
+    const t = this.clock.t;
+    const pick = () => {
+      let best: Live | null = null;
+      for (const l of this.live)
+        if (l.s === S.Falling && l.d.type !== 'grey' && l.d.type !== 'last' && l.mag < 0.05 && this.shown(l) >= 1 && l.y < this.ground - 90 && (!best || l.d.index < best.d.index)) best = l;
+      return best;
+    };
+    if (!this.coachTapDone) {
+      if (t > 30) this.coachTapDone = true;
+      const l = pick();
+      if (l) return this.ev.coach('tap', l.x, l.y, this.radius(l));
+    } else if (!this.coachHoldDone && t > 20 && t < 100) {
+      if (this.focusId) this.coachHoldDone = true;
+      const l = pick();
+      if (l && !this.coachHoldDone) {
+        if (!this.coachHoldUntil) this.coachHoldUntil = now + 4.5;
+        if (now > this.coachHoldUntil) this.coachHoldDone = true;
+        else return this.ev.coach('hold', l.x, l.y, this.radius(l));
+      }
+    }
+    this.ev.coach(null, 0, 0, 0);
+  }
+
   // ---------- frame ----------
   private frame(now: number): void {
     const dtWall = Math.min(0.1, Math.max(0, now - (this.prevFrame || now)));
@@ -583,6 +657,7 @@ export class Rain {
     }
     if (label) this.ev.focusLabel(label.d, label.x, label.y, this.radius(label), label.mag, Math.max(this.size(label.d), label.magWant));
     else this.ev.focusLabel(null, 0, 0, 0, 0, 0);
+    this.updateCoach(now);
 
     // scene fade: 0.25s in, hold, 0.4s out
     let sceneAlpha = 0;
@@ -680,7 +755,7 @@ export class Rain {
         l.prog = Math.min(sched, l.prog + (dtGame / d.fall) * l.rate);
       }
       if (t >= CLEAR_AT && d.type !== 'last') l.prog = 1; // the last drop has the sky to itself
-      l.bx = this.colX + d.x * this.colW;
+      l.bx = this.colX + d.x * this.colW + l.ox;
       l.by = top + l.prog * (this.ground - top);
       l.x = l.bx;
       l.y = l.by;
@@ -704,6 +779,7 @@ export class Rain {
         if (d.type !== 'grey') this.addRipple(l.bx, this.ground, 18, 'rgba(241,232,212,0.6)', 'miss');
       }
     }
+    this.separate(Math.min(0.1, dtGame));
     if (t >= RAIN_SECONDS) {
       // rain stops: anything still in the air lands quietly
       for (const l of this.live) if (l.s === S.Falling || l.s === S.Pending) l.s = S.Gone;

@@ -41,6 +41,8 @@ export interface Globals {
   uFlash: U<number>;
   uPR: U<number>;
   tNoise: U<Texture>;
+  /** game seconds since the current chapter began (lamps light one by one) */
+  uEraT: U<number>;
 }
 
 export const FAR = 330;
@@ -216,6 +218,8 @@ export class Era {
   readonly opacity: U<number> = { value: 0 };
   /** extra per-era animated hooks */
   readonly tick: ((t: number) => void)[] = [];
+  /** scenes within the era, shown one at a time (the roots travel) */
+  subs?: Group[];
   constructor(readonly id: string) {}
 }
 
@@ -232,6 +236,7 @@ function silMesh(shapes: Shape[], g: Globals, era: Era, depth: number, fog: numb
       uRim: g.uRim,
       uRimAmt: { value: fog * 0.6 },
       uFlash: g.uFlash,
+      tNoise: g.tNoise,
     },
     vertexShader: S.silVert,
     fragmentShader: S.silFrag,
@@ -256,6 +261,8 @@ interface GlowSpec {
   pane?: boolean;
   color: [number, number, number];
   flicker?: number;
+  /** chapter second at which this light comes on (0: always on) */
+  on?: number;
 }
 
 function glowMesh(list: GlowSpec[], g: Globals, era: Era, depth: number, opacity?: U<number>): Mesh {
@@ -265,18 +272,18 @@ function glowMesh(list: GlowSpec[], g: Globals, era: Era, depth: number, opacity
   geo.setAttribute('position', quad.getAttribute('position'));
   const aP = new Float32Array(list.length * 4);
   const aC = new Float32Array(list.length * 4);
-  const aS = new Float32Array(list.length * 2);
+  const aS = new Float32Array(list.length * 3);
   list.forEach((s, i) => {
     aP.set([s.x, s.y, s.z, s.size], i * 4);
     aC.set([...s.color, s.flicker ?? 0], i * 4);
-    aS.set([s.aspect ?? 1, s.pane ? 1 : 0], i * 2);
+    aS.set([s.aspect ?? 1, s.pane ? 1 : 0, s.on ?? 0], i * 3);
   });
   geo.setAttribute('aP', new InstancedBufferAttribute(aP, 4));
   geo.setAttribute('aC', new InstancedBufferAttribute(aC, 4));
-  geo.setAttribute('aS', new InstancedBufferAttribute(aS, 2));
+  geo.setAttribute('aS', new InstancedBufferAttribute(aS, 3));
   geo.instanceCount = list.length;
   const mat = new ShaderMaterial({
-    uniforms: { uTime: g.uTime, uOpacity: opacity ?? era.opacity },
+    uniforms: { uTime: g.uTime, uOpacity: opacity ?? era.opacity, uEraT: g.uEraT },
     vertexShader: S.glowVert,
     fragmentShader: S.glowFrag,
     transparent: true,
@@ -396,7 +403,7 @@ const W = (h: string): [number, number, number] => {
   return [c.r, c.g, c.b];
 };
 
-function windowsFor(tops: { x: number; w: number; h: number }[], seed: number, lit: number, color: string, z = 0.05, size = 0.42): GlowSpec[] {
+function windowsFor(tops: { x: number; w: number; h: number }[], seed: number, lit: number, color: string, z = 0.05, size = 0.42, onSpan = 0): GlowSpec[] {
   const r = prng(seed);
   const out: GlowSpec[] = [];
   const c = W(color);
@@ -405,7 +412,7 @@ function windowsFor(tops: { x: number; w: number; h: number }[], seed: number, l
       for (let xx = b.x + 0.7; xx < b.x + b.w - 0.5; xx += 1.0)
         if (r() < lit) {
           const k = 0.55 + r() * 0.6;
-          out.push({ x: xx, y: yy, z, size, aspect: 1.25, pane: true, color: [c[0] * k, c[1] * k, c[2] * k], flicker: r() < 0.08 ? r() : 0 });
+          out.push({ x: xx, y: yy, z, size, aspect: 1.25, pane: true, color: [c[0] * k, c[1] * k, c[2] * k], flicker: r() < 0.08 ? r() : 0, on: onSpan && r() < 0.7 ? 0.3 + r() * onSpan : 0 });
         }
   }
   return out;
@@ -480,6 +487,43 @@ function goldLines(shapes: Shape[], g: Globals, era: Era, depth: number, strengt
   return l;
 }
 
+/** the drawn contour of a layer in iron-gall ink, as under the gilding of a miniature */
+function inkLines(shapes: Shape[], g: Globals, era: Era, depth: number, strength = 0.55): LineSegments {
+  const l = goldLines(shapes, g, era, depth, strength);
+  const m = l.material as ShaderMaterial;
+  m.uniforms.uCol.value = new Color('#020205');
+  m.blending = NormalBlending;
+  l.position.z = -depth + 0.04;
+  l.renderOrder = 1000 - depth + 0.55;
+  return l;
+}
+
+/** a few birds crossing the sky, slowly (small life) */
+function birds(g: Globals, era: Era, depth: number, y: number, n: number, seed: number, speed = 1.2): Group {
+  const r = prng(seed);
+  const grp = new Group();
+  const items: { m: Mesh; x0: number; y0: number; s: number; ph: number }[] = [];
+  for (let i = 0; i < n; i++) {
+    const s = 0.35 + r() * 0.25;
+    const wing = poly([[-1, 0.35], [-0.5, 0.05], [0, 0], [0.5, 0.05], [1, 0.35], [0.5, 0.15], [0, 0.12], [-0.5, 0.15]].map(([a, b]) => [a * s * 1.6, b * s * 1.6]));
+    const m = silMesh([wing], g, era, depth, 0.15, 0.1);
+    const x0 = -40 + r() * 30;
+    const y0 = y + r() * 6;
+    m.position.set(x0, y0, -depth);
+    grp.add(m);
+    items.push({ m, x0, y0, s, ph: r() * 6 });
+  }
+  era.tick.push((t) => {
+    for (const b of items) {
+      const span = 110;
+      b.m.position.x = ((((b.x0 + t * speed + 60) % span) + span) % span) - 60;
+      b.m.position.y = b.y0 + Math.sin(t * 0.7 + b.ph) * 0.6;
+      b.m.scale.y = 0.75 + 0.25 * Math.sin(t * 6 + b.ph * 3);
+    }
+  });
+  return grp;
+}
+
 /** an arcade wall: pointed arches cut through it (the haze behind shows through), crenellated top */
 function arcade(x0: number, x1: number, base: number, height: number, bay: number, archW: number, archH: number): Shape {
   const top = base + height;
@@ -539,49 +583,145 @@ export function buildEras(g: Globals): Era[] {
   return [roots(g), ankara(g), workshop(g), downpour(g), gatherings(g), stillSky(g)];
 }
 
-/** Dawn over Mecca: rugged hills, minarets around a low arcade, the clock tower, palms, rays. */
+/**
+ * The roots travel: Mecca at dawn, then Lahore under the Karakoram, then a Canadian winter street.
+ * Three scenes in one era (`subs`); each change happens under the mist, like an era change.
+ */
 function roots(g: Globals): Era {
   const e = new Era('kokler');
-  const r = prng(11);
-  e.group.add(
-    silMesh([ridge(-420, 420, 6, -40, (x) => 22 + Math.abs(Math.sin(x * 0.021)) * 26 + Math.sin(x * 0.083) * 7 + r() * 5)], g, e, FAR, 0.72, 30),
-    silMesh([ridge(-260, 260, 4, -30, (x) => 12 + Math.abs(Math.sin(x * 0.037 + 1.7)) * 16 + r() * 3)], g, e, 230, 0.55, 18),
-  );
-  // the sanctuary: a long arcade, many slender minarets and the clock tower
-  // two storeys of pointed arches with a crenellated parapet; the dawn haze shows through them
-  const mid: Shape[] = [arcade(-46, 46, 0.6, 6.2, 3.6, 2.4, 4.6), arcade(-40, 40, 6.8, 3.6, 3.6, 2.0, 2.8)];
-  for (const [x, h] of [[-40, 30], [-31, 33], [-20, 31], [-9, 34], [27, 32], [38, 30], [46, 28]]) mid.push(...minaret(x, h, 1.5));
-  const tx = 15;
-  mid.push(rect(tx - 9, -14, 18, 36), rect(tx - 6.5, 22, 13, 20), rect(tx - 5, 42, 10, 12), rect(tx - 4.2, 54, 8.4, 9));
-  mid.push(poly([[tx - 1.6, 63], [tx + 1.6, 63], [tx + 0.35, 76], [tx - 0.35, 76]]));
-  mid.push(ellipse(tx, 78, 1.1, 1.1));
-  mid.push(...blocks(-150, 150, 5, 3, 11, 4, 9, [[-48, 48]]).shapes);
-  e.group.add(silMesh(mid, g, e, MID, 0.2, 9));
-  // the illuminator's gilt along the sanctuary's skyline
-  e.group.add(goldLines(mid, g, e, MID, 0.3));
-  e.group.add(
-    glowMesh(
-      [
-        { x: tx, y: 58.5, z: 0.05, size: 5.6, pane: true, aspect: 1, color: [0.62, 0.46, 0.2] },
-        { x: tx, y: 58.5, z: 0.06, size: 4.2, color: [0.5, 0.38, 0.16] },
-        { x: tx, y: 58.5, z: 0.06, size: 16, color: [0.22, 0.15, 0.05] },
-        { x: tx, y: 78, z: 0.06, size: 3.2, color: [0.9, 0.7, 0.35] },
-      ],
-      g,
-      e,
-      MID,
-    ),
-  );
-  const near: Shape[] = [...palm(-14, 9, 1.6), ...palm(-21, 7, -1.2), ...palm(16, 8.5, -1.8), ...palm(28, 10, 1.2), ...palm(-36, 8, 1), ...palm(42, 7.5, -1)];
-  e.group.add(silMesh(near, g, e, NEAR, 0.02, 3), goldLines(near, g, e, NEAR, 0.5));
-  e.group.add(...ground(g, e, 3));
-  e.group.add(mist(g, e, 170, 900, 40, -6, 0.5, 0.33));
-  // dawn rays fanning up from behind the hills
-  for (let i = 0; i < 7; i++) {
-    const a = Math.PI + (i - 3) * 0.2 + 0.05;
-    e.group.add(shaft(g, e, -82, -2, 300, 4, 60 + i * 6, 240, a, '#ffb46a', 0.15, i * 0.17));
+  const mecca = new Group();
+  const lahore = new Group();
+  const canada = new Group();
+  e.subs = [mecca, lahore, canada];
+  e.group.add(mecca, lahore, canada);
+
+  // ---- Mecca at dawn: rugged hills, the arcade, many slender minarets, the clock tower, palms, rays
+  {
+    const r = prng(11);
+    mecca.add(
+      silMesh([ridge(-420, 420, 6, -40, (x) => 22 + Math.abs(Math.sin(x * 0.021)) * 26 + Math.sin(x * 0.083) * 7 + r() * 5)], g, e, FAR, 0.72, 30),
+      silMesh([ridge(-260, 260, 4, -30, (x) => 12 + Math.abs(Math.sin(x * 0.037 + 1.7)) * 16 + r() * 3)], g, e, 230, 0.55, 18),
+      silMesh(blocks(-200, 200, 8, 2, 7, 4, 10, [[-50, 50]]).shapes, g, e, 190, 0.4, 10),
+    );
+    const mid: Shape[] = [arcade(-46, 46, 0.6, 6.2, 3.6, 2.4, 4.6), arcade(-40, 40, 6.8, 3.6, 3.6, 2.0, 2.8)];
+    for (const [x, h] of [[-40, 30], [-31, 33], [-20, 31], [-9, 34], [27, 32], [38, 30], [46, 28]]) mid.push(...minaret(x, h, 1.5));
+    const tx = 15;
+    mid.push(rect(tx - 9, -14, 18, 36), rect(tx - 6.5, 22, 13, 20), rect(tx - 5, 42, 10, 12), rect(tx - 4.2, 54, 8.4, 9));
+    mid.push(poly([[tx - 1.6, 63], [tx + 1.6, 63], [tx + 0.35, 76], [tx - 0.35, 76]]));
+    mid.push(ellipse(tx, 78, 1.1, 1.1));
+    mid.push(...blocks(-150, 150, 5, 3, 11, 4, 9, [[-48, 48]]).shapes);
+    mecca.add(silMesh(mid, g, e, MID, 0.2, 9), inkLines(mid, g, e, MID, 0.5), goldLines(mid, g, e, MID, 0.3));
+    mecca.add(
+      glowMesh(
+        [
+          { x: tx, y: 58.5, z: 0.05, size: 5.6, pane: true, aspect: 1, color: [0.62, 0.46, 0.2] },
+          { x: tx, y: 58.5, z: 0.06, size: 4.2, color: [0.5, 0.38, 0.16] },
+          { x: tx, y: 58.5, z: 0.06, size: 16, color: [0.22, 0.15, 0.05] },
+          { x: tx, y: 78, z: 0.06, size: 3.2, color: [0.9, 0.7, 0.35] },
+          // the arcade's lamps come on one by one as the dawn grows
+          ...[-38, -28, -18, -8, 2, 24, 34, 44].map((x, i) => ({ x, y: 3.2, z: 0.06, size: 1.6, color: W('#ffcf86'), on: 0.6 + i * 0.6 })),
+        ],
+        g,
+        e,
+        MID,
+      ),
+    );
+    const near: Shape[] = [...palm(-14, 9, 1.6), ...palm(-21, 7, -1.2), ...palm(16, 8.5, -1.8), ...palm(28, 10, 1.2), ...palm(-36, 8, 1), ...palm(42, 7.5, -1)];
+    mecca.add(silMesh(near, g, e, NEAR, 0.02, 3), goldLines(near, g, e, NEAR, 0.5));
+    mecca.add(...ground(g, e, 3));
+    mecca.add(mist(g, e, 170, 900, 40, -6, 0.5, 0.33));
+    for (let i = 0; i < 7; i++) {
+      const a = Math.PI + (i - 3) * 0.2 + 0.05;
+      mecca.add(shaft(g, e, -82, -2, 300, 4, 60 + i * 6, 240, a, '#ffb46a', 0.15, i * 0.17));
+    }
+    mecca.add(birds(g, e, 120, 34, 5, 3, 1.4));
+    mecca.add(mist(g, e, 200, 900, 26, -6, 0.85, 0.1), mist(g, e, 100, 500, 14, -5, 0.7, 0.6), mist(g, e, 52, 300, 6, -2, 0.55, 0.9));
   }
-  e.group.add(mist(g, e, 200, 900, 26, -6, 0.85, 0.1), mist(g, e, 100, 500, 14, -5, 0.7, 0.6), mist(g, e, 52, 300, 6, -2, 0.55, 0.9));
+
+  // ---- Lahore under the Karakoram: snow peaks, the great mosque's domes and minarets, the minar
+  {
+    const r = prng(17);
+    const peaks = ridge(-460, 460, 5, -40, (x) => 34 + Math.abs(Math.sin(x * 0.019)) * 46 + Math.abs(Math.sin(x * 0.061 + 1.3)) * 18 + r() * 4);
+    lahore.add(silMesh([peaks], g, e, FAR, 0.66, 40));
+    // snow on the summits: the same profile, only its upper part, pale
+    // snow only on the summits: a thin cap that follows each peak
+    const r2 = prng(17);
+    const capTop: number[][] = [];
+    const capBot: number[][] = [];
+    for (let x = -460; x <= 460; x += 5) {
+      const y = 34 + Math.abs(Math.sin(x * 0.019)) * 46 + Math.abs(Math.sin(x * 0.061 + 1.3)) * 18 + r2() * 4;
+      capTop.push([x, y]);
+      capBot.unshift([x, y - Math.max(0, Math.min(9, (y - 66) * 0.45))]);
+    }
+    lahore.add(silMesh([poly([...capTop, ...capBot])], g, e, FAR - 1, 0.85, 0.1, new Color('#d9dde6')));
+    lahore.add(silMesh([ridge(-300, 300, 4, -30, (x) => 10 + Math.abs(Math.sin(x * 0.04 + 0.7)) * 9 + r() * 2)], g, e, 220, 0.5, 14));
+    const city = blocks(-200, 200, 19, 2, 8, 3, 7, [[-34, 40]]);
+    lahore.add(silMesh(city.shapes, g, e, 180, 0.38, 10));
+    // the mosque: a long red-stone base, three bulbous domes, four tall minarets with pavilions
+    const mx = -10;
+    const mid: Shape[] = [rect(mx - 22, -14, 44, 21)];
+    for (const [dx, rr] of [[-11, 4.2], [0, 6], [11, 4.2]]) {
+      mid.push(rect(mx + dx - rr * 0.8, 7, rr * 1.6, 2.2));
+      mid.push(ellipse(mx + dx, 9.2 + rr * 0.55, rr, rr * 1.05));
+      mid.push(poly([[mx + dx - 0.4, 9.2 + rr * 1.5], [mx + dx + 0.4, 9.2 + rr * 1.5], [mx + dx, 9.2 + rr * 1.5 + 2.6]]));
+    }
+    for (const x of [mx - 26, mx + 26]) mid.push(rect(x - 1.1, -14, 2.2, 42), rect(x - 1.8, 28, 3.6, 1.2), ellipse(x, 30.5, 1.6, 1.9), rect(x - 1.5, 14, 3, 0.8));
+    // the minar: a tapering tower on a flared base
+    const px = 24;
+    mid.push(poly([[px - 6, -14], [px + 6, -14], [px + 4.5, 6], [px + 1.2, 10], [px + 0.8, 40], [px - 0.8, 40], [px - 1.2, 10], [px - 4.5, 6]]));
+    mid.push(ellipse(px, 41, 1.3, 1.6), rect(px - 0.08, 42, 0.16, 3));
+    lahore.add(silMesh(mid, g, e, MID, 0.24, 8), inkLines(mid, g, e, MID, 0.5), goldLines(mid, g, e, MID, 0.32));
+    lahore.add(glowMesh([{ x: mx, y: 3, z: 0.06, size: 22, color: [0.2, 0.12, 0.05] }, ...windowsFor(city.tops, 21, 0.12, '#ffcf86', 0.05, 0.5, 5)], g, e, MID));
+    const trees: Shape[] = [];
+    for (const [x, rr] of [[-30, 3], [-22, 2.4], [18, 2.6], [32, 3.2], [44, 2.6], [-44, 2.8]]) trees.push(...canopy(x, rr, x * 5).front);
+    lahore.add(silMesh(trees, g, e, NEAR, 0.04, 3), goldLines(trees, g, e, NEAR, 0.3));
+    lahore.add(...ground(g, e, 5, 0.4));
+    lahore.add(birds(g, e, 110, 30, 6, 9, 1.1));
+    lahore.add(mist(g, e, 200, 900, 30, -6, 0.75, 0.2), mist(g, e, 100, 500, 14, -5, 0.55, 0.5));
+  }
+
+  // ---- a Canadian winter street at dusk: pines, snowy roofs, lit windows, a church spire
+  {
+    const r = prng(23);
+    canada.add(silMesh([ridge(-420, 420, 6, -40, (x) => 10 + Math.sin(x * 0.02) * 5 + r() * 2)], g, e, FAR, 0.6, 20));
+    const pines = (x0: number, x1: number, seed: number, hMin: number, hMax: number): Shape[] => {
+      const rp = prng(seed);
+      const out: Shape[] = [];
+      for (let x = x0; x < x1; x += 1.2 + rp() * 2.4) {
+        const hh = hMin + rp() * (hMax - hMin);
+        const wd = hh * 0.3;
+        out.push(poly([[x - wd, -2], [x + wd, -2], [x + wd * 0.55, hh * 0.35], [x + wd * 0.8, hh * 0.35], [x + wd * 0.3, hh * 0.68], [x + wd * 0.5, hh * 0.68], [x, hh], [x - wd * 0.5, hh * 0.68], [x - wd * 0.3, hh * 0.68], [x - wd * 0.8, hh * 0.35], [x - wd * 0.55, hh * 0.35]]));
+      }
+      return out;
+    };
+    canada.add(silMesh(pines(-260, 260, 31, 6, 12), g, e, 210, 0.45, 12));
+    // the street: houses with steep roofs, snow on the roofs, a church with its spire
+    const houses = blocks(-60, 60, 29, 5, 9, 5, 9, [[6, 15]]);
+    const roofs: Shape[] = [];
+    const snowRoofs: Shape[] = [];
+    for (const b of houses.tops) {
+      const apex = b.h + b.w * 0.5;
+      roofs.push(poly([[b.x - 0.5, b.h], [b.x + b.w + 0.5, b.h], [b.x + b.w * 0.5, apex]]));
+      snowRoofs.push(poly([[b.x - 0.5, b.h], [b.x - 0.1, b.h - 0.05], [b.x + b.w * 0.5, apex - 0.55], [b.x + b.w + 0.1, b.h - 0.05], [b.x + b.w + 0.5, b.h], [b.x + b.w * 0.5, apex + 0.05]]));
+      if (r() < 0.6) roofs.push(rect(b.x + b.w * 0.72, b.h, 0.7, b.w * 0.42 + 1));
+    }
+    const church: Shape[] = [rect(6.5, -14, 8, 25), poly([[6, 11], [15, 11], [10.5, 16]]), rect(9, 11, 3, 12), poly([[8.6, 23], [12.4, 23], [10.5, 34]]), rect(10.4, 34, 0.2, 2), rect(9.8, 35, 1.4, 0.2)];
+    const midS = [...houses.shapes, ...roofs, ...church];
+    canada.add(silMesh(midS, g, e, MID - 40, 0.16, 6), inkLines(midS, g, e, MID - 40, 0.5));
+    canada.add(silMesh(snowRoofs, g, e, MID - 40.2, 0.3, 0.1, new Color('#e8edf4')));
+    // windows light up one by one as the dusk deepens
+    canada.add(glowMesh([...windowsFor(houses.tops, 33, 0.5, '#ffc77a', 0.05, 0.75, 4.5), { x: 10.5, y: 6, z: 0.06, size: 3, aspect: 1.6, pane: true, color: W('#ffd89a'), on: 1.2 }], g, e, MID - 40));
+    // snowy ground, lamps, pines in front
+    const near: Shape[] = [...pines(-60, -18, 41, 5, 9), ...pines(20, 60, 43, 5, 9)];
+    const lamps: GlowSpec[] = [];
+    for (const x of [-14, 0, 16]) {
+      near.push(rect(x - 0.1, -2, 0.2, 5.6), rect(x - 0.7, 5.4, 1.4, 0.3));
+      lamps.push({ x, y: 5.2, z: 0.1, size: 0.9, color: W('#ffe2a8'), on: 0.4 }, { x, y: 5, z: 0.1, size: 6, color: [0.45, 0.32, 0.14], on: 0.4 });
+    }
+    canada.add(silMesh(near, g, e, NEAR, 0.03, 2), goldLines(near, g, e, NEAR, 0.2), glowMesh(lamps, g, e, NEAR));
+    canada.add(silMesh([ridge(-180, 180, 2, -20, (x) => 0.9 + Math.sin(x * 0.13) * 0.4)], g, e, NEAR + 4, 0.5, 0.1, new Color('#c9d3e2')));
+    canada.add(mist(g, e, 160, 900, 26, -6, 0.7, 0.4), mist(g, e, 80, 500, 10, -4, 0.5, 0.7));
+  }
   return e;
 }
 
@@ -602,8 +742,9 @@ function ankara(g: Globals): Era {
   mid.push(arcade(mx - 26, mx - 15, 0, 5, 2.2, 1.4, 3.4), arcade(mx + 15, mx + 26, 0, 5, 2.2, 1.4, 3.4));
   // a flagpole in the courtyard
   mid.push(rect(mx + 22, -14, 0.22, 30));
-  e.group.add(silMesh(mid, g, e, MID, 0.28, 8));
-  e.group.add(goldLines(mid, g, e, MID, 0.26));
+  e.group.add(silMesh(blocks(-260, 260, 27, 3, 10, 4, 9, [[-40, 30]]).shapes, g, e, 200, 0.5, 10));
+  e.group.add(silMesh(mid, g, e, MID, 0.28, 8), inkLines(mid, g, e, MID, 0.45));
+  e.group.add(goldLines(mid, g, e, MID, 0.26), birds(g, e, 120, 36, 6, 21, 1.6));
   // the one crimson in the daylight: the flag
   e.group.add(silMesh([poly([[mx + 22.2, 15.8], [mx + 25.6, 15.3], [mx + 25.4, 13.1], [mx + 22.2, 13.5]])], g, e, MID - 0.2, 0.1, 0.1, new Color('#8a2418')));
   // the apartment rows by day: window grids catching the sky
@@ -697,7 +838,7 @@ function workshop(g: Globals): Era {
   e.group.add(silMesh([ridge(-500, 500, 8, -40, (x) => 9 + Math.sin(x * 0.02) * 4 + r() * 2)], g, e, FAR, 0.7, 20));
   const city = blocks(-260, 260, 33, 3, 14, 3, 9, [[-30, 30]]);
   e.group.add(silMesh(city.shapes, g, e, 260, 0.45, 10));
-  e.group.add(glowMesh(windowsFor(city.tops, 4, 0.32, '#ffb35c', 0.05, 0.55), g, e, 260));
+  e.group.add(glowMesh(windowsFor(city.tops, 4, 0.32, '#ffb35c', 0.05, 0.55, 32), g, e, 260));
   // a far minaret and dome behind the house, for the city's shape
   e.group.add(silMesh([...dome(-34, 0, 6, 2), ...minaret(-44, 22, 1.1), ...minaret(30, 20, 1.0)], g, e, 200, 0.5, 8));
 
@@ -737,12 +878,30 @@ function workshop(g: Globals): Era {
   e.group.add(at(goldLines(opens.map((x) => new Shape(win(x).getPoints(16))), g, e, D - 0.3, 0.55, -20, true), O + 0.3));
   e.group.add(at(goldLines([poly([[-17.2, 19.3], [17.2, 19.3], [12.5, 24.2], [-12.5, 24.2]]), ...dome(0, 24.2, 2.6, 1.2)], g, e, D - 0.3, 0.38), O + 0.31));
   e.group.add(at(glowMesh([{ x: 0, y: 28.9, z: 0.1, size: 1.2, color: W('#f3c77a') }], g, e, D - 0.3), O + 0.32));
+  // a gilt rosette on the facade, the same eight petals as the page's illumination
+  const ros: GlowSpec[] = [];
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    ros.push({ x: Math.cos(a) * 0.9, y: 17.6 + Math.sin(a) * 0.9, z: 0.1, size: 0.55, color: [0.55, 0.4, 0.15] });
+  }
+  ros.push({ x: 0, y: 17.6, z: 0.1, size: 0.6, color: [0.5, 0.12, 0.06] });
+  e.group.add(at(glowMesh(ros, g, e, D - 0.3), O + 0.33));
+  e.group.add(at(inkLines([facade, ...roofs], g, e, D - 0.05, 0.6), O + 0.05));
+  // small life: a boat with a lantern crossing the water, slowly
+  const boat = new Group();
+  boat.add(silMesh([poly([[-1.8, 0.2], [1.8, 0.2], [1.3, -0.35], [-1.3, -0.35]]), rect(-0.05, 0.2, 0.1, 1.8)], g, e, 52, 0.05, 0.1));
+  boat.add(glowMesh([{ x: 0.3, y: 1.5, z: 0.1, size: 0.35, color: W('#ffd28a') }, { x: 0.3, y: 1.5, z: 0.1, size: 2.4, color: [0.35, 0.2, 0.06] }], g, e, 52));
+  e.group.add(boat);
+  e.tick.push((t) => {
+    boat.position.set(-22 + ((t * 0.55) % 60), Math.sin(t * 1.3) * 0.05, 0);
+  });
 
   // neighbours: lower houses with a lamp in a window or two
   const nb = blocks(-46, 46, 37, 5, 11, 5, 9, [[-16.5, 16.5]]);
   const roofsN: Shape[] = nb.tops.map((b) => poly([[b.x - 0.4, b.h], [b.x + b.w + 0.4, b.h], [b.x + b.w * 0.5, b.h + b.w * 0.32]]));
   e.group.add(silMesh([...nb.shapes, ...roofsN], g, e, D + 6, 0.16, 6));
-  e.group.add(glowMesh(windowsFor(nb.tops, 12, 0.18, '#ffb35c', 0.05, 0.7), g, e, D + 6));
+  e.group.add(glowMesh(windowsFor(nb.tops, 12, 0.32, '#ffb35c', 0.05, 0.7, 30), g, e, D + 6));
+  e.group.add(inkLines([...nb.shapes, ...roofsN], g, e, D + 6, 0.4));
   const trees: Shape[] = [];
   for (const [x, rr] of [[-27, 2.8], [29, 3.1], [-40, 2.4], [42, 2.6]]) trees.push(...canopy(x, rr, x * 3).front);
   e.group.add(silMesh(trees, g, e, NEAR, 0.05, 3), goldLines(trees, g, e, NEAR, 0.22));
@@ -766,8 +925,8 @@ function downpour(g: Globals): Era {
   mid.push(rect(ax - 1.3, -14, 2.6, 60), ellipse(ax, 47, 5.2, 2.4), rect(ax - 3.6, 44.5, 7.2, 2.5), rect(ax - 0.2, 49, 0.4, 11));
   const b = blocks(-170, 170, 45, 5, 26, 3, 7, [[mx - 18, mx + 18], [ax - 3, ax + 3]]);
   mid.push(...b.shapes);
-  e.group.add(silMesh(mid, g, e, MID, 0.12, 10), goldLines(mid, g, e, MID, 0.2));
-  const glows = windowsFor(b.tops, 46, 0.3, '#ffc46e');
+  e.group.add(silMesh(mid, g, e, MID, 0.12, 10), goldLines(mid, g, e, MID, 0.2), inkLines(mid, g, e, MID, 0.4));
+  const glows = windowsFor(b.tops, 46, 0.36, '#ffc46e', 0.05, 0.42, 24);
   glows.push(
     { x: ax, y: 60.3, z: 0.1, size: 1.2, color: W('#ff3b30'), flicker: 0.5 },
     { x: ax, y: 60.3, z: 0.1, size: 5, color: [0.5, 0.06, 0.04], flicker: 0.5 },
@@ -842,7 +1001,7 @@ function gatherings(g: Globals): Era {
   e.group.add(at(silMesh(heads(-19, 19, 31, 1.2, 0.95), g, e, D + 1, 0, 0.1, new Color('#09050a')), O - 1));
 
   // the pavilion: an open arcade of five pointed arches on a stone platform, a cornice, eaves, a dome
-  const arcadeWall = rect(-17.5, -12, 35, 28.6);
+  const arcadeWall = rect(-19.6, -12, 39.2, 28.6);
   for (const x of bays) arcadeWall.holes.push(arch(x));
   const top: Shape[] = [
     rect(-18.6, 16.2, 37.2, 1.1),
@@ -851,7 +1010,8 @@ function gatherings(g: Globals): Era {
     ...dome(-13.5, 18.6, 2.6, 1),
     ...dome(13.5, 18.6, 2.6, 1),
   ];
-  e.group.add(at(litWall([arcadeWall, ...top, rect(-19.5, -12, 39, 13.6)], e, D, '#130a10', '#5a2a14', [0, 7], flick), O));
+  e.group.add(at(litWall([arcadeWall, ...top, rect(-19.6, -12, 39.2, 13.6)], e, D, '#130a10', '#5a2a14', [0, 7], flick), O));
+  e.group.add(at(inkLines([arcadeWall, ...top], g, e, D - 0.05, 0.6), O + 0.05));
   // crimson banners at the ends, edged in gold
   const banners: Shape[] = [];
   for (const x of [-10.5, 10.5]) banners.push(poly([[x - 0.72, 15.9], [x + 0.72, 15.9], [x + 0.72, 9.4], [x, 8.6], [x - 0.72, 9.4]]));
@@ -869,7 +1029,7 @@ function gatherings(g: Globals): Era {
   // the near bank: lamp posts by the water, reeds
   const near: Shape[] = [...reeds(-40, 40, 9, 60, 2.4)];
   const lamps: GlowSpec[] = [];
-  for (const x of [-22, -9, 8, 21, 36, -36]) {
+  for (const x of [-27, 27, 40, -40]) {
     near.push(rect(x - 0.1, -2, 0.2, 6.4), rect(x - 0.8, 4.3, 1, 0.14));
     lamps.push({ x: x - 0.65, y: 4.15, z: 0.1, size: 0.8, color: W('#ffd79a') }, { x: x - 0.65, y: 4.1, z: 0.1, size: 6, color: [0.42, 0.26, 0.1] });
   }
@@ -970,6 +1130,8 @@ function stillSky(g: Globals): Era {
   const e = new Era('son');
   e.group.add(silMesh([ridge(-420, 420, 8, -40, (x) => 6 + Math.sin(x * 0.015) * 3 + Math.sin(x * 0.06) * 1)], g, e, FAR, 0.5, 15));
   e.group.add(silMesh([ridge(-280, 280, 5, -30, (x) => 3 + Math.sin(x * 0.025 + 1) * 2)], g, e, 200, 0.3, 8));
+  const rt = prng(71);
+  e.group.add(silMesh([ridge(-220, 220, 3, -20, (x) => 2.2 + Math.abs(Math.sin(x * 0.11)) * 1.4 + rt() * 0.6)], g, e, 130, 0.4, 4));
   const rd = reeds(-38, 38, 5, 90, 3.2);
   e.group.add(silMesh(rd, g, e, NEAR - 10, 0.0, 0.5), goldLines(rd, g, e, NEAR - 10, 0.22));
   e.group.add(...ground(g, e, 23, 0.15));

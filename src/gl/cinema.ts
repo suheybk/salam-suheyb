@@ -49,7 +49,7 @@ import {
 import { ERAS, RAIN_SECONDS } from '../config';
 import { prng } from '../data';
 import { eraAt } from '../sky';
-import { eraVeil } from '../layout';
+import { ROOTS_SCENES, eraVeil } from '../layout';
 import type { FrameState, SceneRenderer } from '../render';
 import * as S from './shaders';
 import { buildEras, buildScenes, type Era, type Globals, type SceneSet } from './world';
@@ -89,10 +89,22 @@ const LOOKS: Record<string, Look> = {
     zen: '#0b1430', mid: '#2e2546', hor: '#b8714c', sunDir: [-0.25, -0.03, -1], sunCol: '#ff9e55', sunGlow: 0.8, sunDisk: 0, haze: 0.7,
     moon: 0, stars: 0.45, cloud: 0.42, cloudCol: '#241b33', cloudLit: '#d98a58', mistCol: '#6a4a5a', mist: 0.5,
     sil: '#070814', fog: '#3e2c46', rim: '#ffb070', streak: '#f0dcc4', rain: 0.22, deep: '#0c1828',
-    lightDir: [-0.2, 0.04, -1], lightCol: '#ffc888', spec: 1.1, gold: 0.75, wave: 0.55,
+    lightDir: [-0.07, 0.04, -1], lightCol: '#ffc888', spec: 0.8, gold: 0.75, wave: 0.55,
+  },
+  kokler_pk: {
+    zen: '#1d3a66', mid: '#5f7fa6', hor: '#e2c29a', sunDir: [0.2, 0.18, -1], sunCol: '#ffe2b0', sunGlow: 0.4, sunDisk: 0, haze: 0.45,
+    moon: 0, stars: 0, cloud: 0.35, cloudCol: '#7a8aa6', cloudLit: '#f6e2c4', mistCol: '#a99a8a', mist: 0.45,
+    sil: '#1a1820', fog: '#8a8a98', rim: '#ffe2b0', streak: '#efe6d8', rain: 0.24, deep: '#14283e',
+    lightDir: [0.08, 0.12, -1], lightCol: '#ffe8c4', spec: 0.7, gold: 0.6, wave: 0.6,
+  },
+  kokler_ca: {
+    zen: '#0c1a34', mid: '#2c4670', hor: '#9db2cc', sunDir: [0, -1, 0], sunCol: '#000000', sunGlow: 0, sunDisk: 0, haze: 0,
+    moon: 0, stars: 0.25, cloud: 0.55, cloudCol: '#33486a', cloudLit: '#c6d2e2', mistCol: '#8496b0', mist: 0.55,
+    sil: '#0a1020', fog: '#4c6284', rim: '#dfe8f4', streak: '#eef2f8', rain: 0.26, deep: '#0a1626',
+    lightDir: [0.05, 0.1, -1], lightCol: '#ffd9a0', spec: 0.7, gold: 0.5, wave: 0.5,
   },
   atolye: {
-    zen: '#14305a', mid: '#41659a', hor: '#a7bacb', sunDir: [0.5, 0.26, -1], sunCol: '#ffeccc', sunGlow: 0.26, sunDisk: 0.3, haze: 0.12,
+    zen: '#14305a', mid: '#41659a', hor: '#a7bacb', sunDir: [0.5, 0.26, -1], sunCol: '#ffeccc', sunGlow: 0.34, sunDisk: 0, haze: 0.18,
     moon: 0, stars: 0, cloud: 0.52, cloudCol: '#647d9e', cloudLit: '#f6f1e8', mistCol: '#8ea2b8', mist: 0.4,
     sil: '#121c33', fog: '#6f88a6', rim: '#fff2d8', streak: '#e2ebf4', rain: 0.3, deep: '#12304e',
     lightDir: [0.5, 0.26, -1], lightCol: '#fff4dc', spec: 0.8, gold: 0.5, wave: 0.7,
@@ -101,7 +113,7 @@ const LOOKS: Record<string, Look> = {
     zen: '#191430', mid: '#4a2e46', hor: '#a8643a', sunDir: [-0.12, 0.025, -1], sunCol: '#ff9a52', sunGlow: 0.6, sunDisk: 0.5, haze: 0.85,
     moon: 0, stars: 0.18, cloud: 0.32, cloudCol: '#3a2238', cloudLit: '#e88a50', mistCol: '#6a4038', mist: 0.35,
     sil: '#100a0e', fog: '#5e3c3c', rim: '#ff9a52', streak: '#f6cf98', rain: 0.4, deep: '#1a1218',
-    lightDir: [-0.12, 0.05, -1], lightCol: '#ffb070', spec: 1.0, gold: 0.85, wave: 0.5,
+    lightDir: [-0.05, 0.05, -1], lightCol: '#ffb070', spec: 0.85, gold: 0.85, wave: 0.5,
   },
   saganak: {
     zen: '#03060f', mid: '#091327', hor: '#1f2b4a', sunDir: [0, -1, 0], sunCol: '#000000', sunGlow: 0, sunDisk: 0, haze: 0,
@@ -121,6 +133,19 @@ const LOOKS: Record<string, Look> = {
     sil: '#03060e', fog: '#1a2846', rim: '#9fb0dd', streak: '#d8e2f4', rain: 0, deep: '#040a16',
     lightDir: [-0.3, 0.3, -1], lightCol: '#d8e0f6', spec: 0.42, gold: 0.6, wave: 0.14,
   },
+};
+
+/** chapters: one look and one scene each (the roots era travels through three) */
+const CHAPTERS: { start: number; era: number; sub: number; look: string }[] = [
+  { start: 0, era: 0, sub: 0, look: 'kokler' },
+  { start: ROOTS_SCENES[0], era: 0, sub: 1, look: 'kokler_pk' },
+  { start: ROOTS_SCENES[1], era: 0, sub: 2, look: 'kokler_ca' },
+  ...ERAS.slice(1).map((e, k) => ({ start: e.start, era: k + 1, sub: 0, look: e.id })),
+];
+const chapterAt = (t: number) => {
+  let k = 0;
+  while (k + 1 < CHAPTERS.length && t >= CHAPTERS[k + 1].start) k++;
+  return k;
 };
 
 const CAM_H = 2.2;
@@ -237,6 +262,8 @@ class Cinema implements SceneRenderer {
   private moonLight = new Vector3();
   /** the current era-blended rain amount (0..1), for the spray on the lake */
   private rainNow = 0;
+  /** 0..1: how much the player has gathered, eased (the lake's own glow) */
+  private lakeFill = 0;
   private lastEraIdx = -1;
 
   constructor(
@@ -265,6 +292,7 @@ class Cinema implements SceneRenderer {
       uFlash: { value: 0 },
       uPR: { value: 1 },
       tNoise: { value: tNoise },
+      uEraT: { value: 0 },
     };
     const g = this.g;
 
@@ -401,7 +429,7 @@ class Cinema implements SceneRenderer {
         uTanH: { value: Math.tan((FOV * Math.PI) / 360) }, uAspect: { value: 1 }, uPitch: { value: 0 }, uCamH: { value: CAM_H },
         uTime: { value: 0 }, uWave: { value: 0.5 }, uRainAmt: { value: 0 }, uRip: { value: this.rip },
         uLightDir: { value: new Vector3() }, uLightCol: { value: new Color() }, uSpec: { value: 1 },
-        uDeep: { value: new Color() }, uShoreCol: { value: new Color('#d6aa5a') }, uGold: { value: 0.6 }, uHazeCol: { value: new Color() }, uFlash: g.uFlash,
+        uDeep: { value: new Color() }, uShoreCol: { value: new Color('#d6aa5a') }, uGold: { value: 0.6 }, uHazeCol: { value: new Color() }, uFlash: g.uFlash, uFill: { value: 0 },
       },
       vertexShader: S.screenVert,
       fragmentShader: S.compFrag,
@@ -578,19 +606,25 @@ class Cinema implements SceneRenderer {
     const i = f.mode === 'rain' ? eraAt(tt) : ERAS.length - 1;
     const half = reduced ? 0.45 : 1.25;
     // the light (sky colours, water, rain) moves across the whole veil window; scenery swaps at once
+    const ch = f.mode === 'rain' ? chapterAt(tt) : CHAPTERS.length - 1;
     let la = 1;
-    let lp = -1;
-    let lc = i;
+    let lp = '';
+    let lc = CHAPTERS[ch].look;
     if (f.mode === 'rain') {
-      for (let k = 1; k < ERAS.length; k++) {
-        const b = ERAS[k].start;
+      for (let k = 1; k < CHAPTERS.length; k++) {
+        const b = CHAPTERS[k].start;
         if (Math.abs(tt - b) < half) {
-          lp = k - 1;
-          lc = k;
+          lp = CHAPTERS[k - 1].look;
+          lc = CHAPTERS[k].look;
           la = ease((tt - (b - half)) / (2 * half));
         }
       }
     }
+    // time passes inside every chapter: lamps come on, the sky deepens, the camera creeps closer
+    const chT = f.mode === 'rain' ? tt - CHAPTERS[ch].start : 60;
+    const chEnd = ch + 1 < CHAPTERS.length ? CHAPTERS[ch + 1].start : RAIN_SECONDS;
+    const chK = f.mode === 'rain' ? Math.min(1, chT / Math.max(1, chEnd - CHAPTERS[ch].start)) : 1;
+    this.g.uEraT.value = reduced ? 60 : chT;
     // gathering scene (two seconds after a big catch): it replaces the era's scenery, under a puff of mist
     const sa = f.scene ? f.sceneAlpha : 0;
     const sceneOn = sa > 0.5;
@@ -598,20 +632,28 @@ class Cinema implements SceneRenderer {
       const on = k === i && !sceneOn;
       e.opacity.value = on ? 1 : 0;
       e.group.visible = on;
+      if (e.subs) e.subs.forEach((s, n) => (s.visible = n === (k === 0 && f.mode === 'rain' ? CHAPTERS[ch].sub : 0)));
       if (on) for (const fn of e.tick) fn(ambient);
     });
     if (i !== this.lastEraIdx) {
       this.lastEraIdx = i;
       this.nextFlash = f.now + 4;
     }
-    const L = this.blend(lp >= 0 ? LOOKS[ERAS[lp].id] : null, LOOKS[ERAS[lc].id], la);
-    const eraV = f.mode === 'rain' ? eraVeil(tt, reduced) : 0;
+    const L = this.blend(lp ? LOOKS[lp] : null, LOOKS[lc], la);
+    if (!reduced && f.mode === 'rain') {
+      // the sky deepens through the chapter (any jump at a boundary happens under the full mist)
+      const dk = 1 - 0.22 * chK;
+      L.zen.multiplyScalar(dk);
+      L.mid.multiplyScalar(1 - 0.18 * chK);
+      L.hor.multiplyScalar(1 - 0.12 * chK);
+    }
+    const eraV = f.mode === 'rain' ? eraVeil(tt, reduced, ROOTS_SCENES) : 0;
     const sceneV = sa > 0 && sa < 1 ? Math.min(1, Math.max(0, 1.6 - Math.abs(sa * 2 - 1) * 2.2)) : 0;
     const vu = this.veil.uniforms;
     vu.uV.value = Math.max(eraV, sceneV);
     vu.uTime.value = f.now;
     vu.uAspect.value = this.w / this.h;
-    vu.uSide.value = lc % 2 ? 1 : -1;
+    vu.uSide.value = ch % 2 ? 1 : -1;
     (vu.uCol.value as Color).copy(L.fog).lerp(L.mistCol, 0.5).lerp(L.hor, 0.25);
     (vu.uLit.value as Color).copy(L.hor).lerp(L.cloudLit, 0.35);
 
@@ -640,8 +682,9 @@ class Cinema implements SceneRenderer {
     }
     if (reduced) {
       this.world.position.set(-this.drift((ERAS[i].start + ERAS[i].end) / 2), 0, 0);
+      void chK;
     } else if (f.mode === 'rain') {
-      this.world.position.set(-this.drift(t) + f.pointerX * 0.6, Math.sin(t * 0.09) * 0.3, t * 0.03);
+      this.world.position.set(-this.drift(t) + f.pointerX * 0.6, Math.sin(t * 0.09) * 0.3, t * 0.03 + chK * 2.2);
     } else {
       const base = f.mode === 'after' ? -this.drift(RAIN_SECONDS) : -this.drift((ERAS[5].start + ERAS[5].end) / 2);
       this.world.position.set(base + Math.sin(f.now * 0.03) * 1.5 + f.pointerX * 0.6, 0, f.mode === 'after' ? RAIN_SECONDS * 0.03 : 0);
@@ -706,6 +749,8 @@ class Cinema implements SceneRenderer {
     (cu.uDeep.value as Color).copy(L.deep);
     (cu.uHazeCol.value as Color).copy(L.fog).lerp(L.hor, 0.4);
     cu.uGold.value = L.gold;
+    this.lakeFill += (Math.min(1, f.lake.length / 24) - this.lakeFill) * Math.min(1, Math.max(0, dt) * 2);
+    cu.uFill.value = this.lakeFill;
     this.fillRipples(f, pitch, tanH, groundD);
     r.setRenderTarget(this.mainRT);
     r.render(this.compScene, this.ortho);
@@ -833,7 +878,7 @@ class Cinema implements SceneRenderer {
       if (f.now > this.nextAmbient && this.ambient.length < 2) {
         const k = (f.now * 0.6180339) % 1;
         this.ambient.push({
-          x: this.w * (0.12 + 0.76 * k),
+          x: this.w * (k < 0.5 ? 0.05 + k * 0.3 : 0.8 + (k - 0.5) * 0.3),
           land: groundD + (this.h - groundD) * (0.18 + 0.4 * ((k * 7.31) % 1)),
           t0: f.now,
           fall: 3.2 + ((k * 3.3) % 1) * 1.4,
@@ -923,7 +968,7 @@ class Cinema implements SceneRenderer {
       const depthK = 0.65 + 0.7 * l.ly + endK * 0.4;
       const t = l.d.type;
       const kind = t === 'grey' ? 11 : t === 'big' ? 12 : t === 'last' ? 13 : 10;
-      const base = t === 'big' || t === 'last' ? 7.5 : t === 'grey' ? 5.5 : 5.5;
+      const base = t === 'big' || t === 'last' ? 10 : t === 'grey' ? 6.5 : 8;
       const bob = f.reduced ? 0 : Math.sin(f.now * 1.1 + l.lx * 20) * 0.8;
       const age = f.now - l.born;
       const grow = ease(age / 0.5);

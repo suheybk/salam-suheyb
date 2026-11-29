@@ -26,7 +26,9 @@
     "timeLeft": "剩余时间：{n} 秒",
     "hijri": "希吉来历 {y} 年",
     "yearLabel": "公元 {g} 年，希吉来历 {h} 年",
-    "paused": "已暂停 — 松开继续"
+    "paused": "已暂停 — 松开继续",
+    "holdHint": "手指停在水滴旁",
+    "hoverHint": "将指针停在水滴上"
   },
   "era": {
     "kokler": "根，1987–2009",

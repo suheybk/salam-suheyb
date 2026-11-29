@@ -10,7 +10,7 @@ import { CARD_MS, ERAS, RAIN_SECONDS } from './config';
 import { dropDesc, dropName, dropWhen, type Drop } from './data';
 import { $, h, isReduced, ltr, svg } from './dom';
 import { t } from './i18n';
-import { safeInsets, setHudBottom, setReserve, setSafeInsets, topTarget } from './layout';
+import { setHudBottom, setReserve, setSafeInsets, topTarget } from './layout';
 
 const R = 44;
 const CIRC = 2 * Math.PI * R;
@@ -30,6 +30,7 @@ let tallyN: HTMLElement;
 let probe: HTMLElement;
 let miniTimer = 0;
 let stageGround = 0;
+let scrim: HTMLElement | null = null;
 
 /** a small drop, drawn once, used by the tally (gold line work) */
 function dropGlyph(cls: string): SVGElement {
@@ -74,8 +75,12 @@ export function initHud(): void {
   tallyN = h('span', { class: 'tally-n' });
   tally = h('div', { class: 'tally', 'aria-hidden': 'true' }, dropGlyph('tally-ico'), tallyN);
   probe = h('div', { class: 'safe-probe', 'aria-hidden': 'true' });
+  scrim = h('div', { class: 'cap-scrim', 'aria-hidden': 'true' });
+  coachEl = h('div', { class: 'coach', 'aria-hidden': 'true' }, h('span', { class: 'coach-ring' }), h('span', { class: 'coach-text' }));
   const bars = h('div', { class: 'letterbox-bars', 'aria-hidden': 'true' }, h('span', { class: 'lb-top' }), h('span', { class: 'lb-bottom' }));
   app.insertBefore(bars, $('.topbar'));
+  app.insertBefore(scrim, subs);
+  app.insertBefore(coachEl, subs);
   app.insertBefore(eraEl, subs);
   app.insertBefore(lastEl, subs);
   app.insertBefore(label, subs);
@@ -94,16 +99,20 @@ export function initHud(): void {
 function measure(): void {
   const p = probe.getBoundingClientRect();
   setSafeInsets({ t: p.top, l: p.left, r: Math.max(0, window.innerWidth - p.right), b: Math.max(0, window.innerHeight - p.bottom) });
-  // the dial's resting box (it is display:none outside the game): safe top + 8 + 92
-  setHudBottom(p.top + 8 + 92 + 12);
+  // the dial's resting box when it shows; otherwise its size from the stylesheet
+  const r = dial.getBoundingClientRect();
+  const y = $('#year').getBoundingClientRect();
+  const dialBottom = r.height > 0 && !dial.classList.contains('center') ? r.bottom : p.top + 8 + (window.innerWidth >= 1100 && window.innerHeight >= 760 ? 100 : 80);
+  setHudBottom(Math.max(dialBottom, y.height > 0 ? y.bottom : 0) + 12);
 }
 
 /** the rain engine reports the shoreline; captions sit just under it */
 export function setStage(ground: number): void {
   stageGround = ground;
-  if (subs) subs.style.top = Math.round(ground + 8) + 'px';
-  if (hint) hint.style.top = Math.round(ground + 10) + 'px';
-  if (lastEl) lastEl.style.top = Math.round(ground + 8) + 'px';
+  if (subs) subs.style.top = Math.round(ground + 6) + 'px';
+  if (hint) hint.style.top = Math.round(ground + 8) + 'px';
+  if (lastEl) lastEl.style.top = Math.round(ground + 4) + 'px';
+  if (scrim) scrim.style.top = Math.round(ground - 6) + 'px';
 }
 
 export function showHud(on: boolean): void {
@@ -120,16 +129,46 @@ export function setRing(fraction: number): void {
   ring.setAttribute('stroke-dashoffset', (CIRC * (1 - Math.max(0, Math.min(1, fraction)))).toFixed(2));
 }
 
-// ---------- caught tally, beside the dial ----------
+// ---------- caught tally, beside the dial: from 0, it counts every catch ----------
 export function setTally(n: number): void {
   if (!tally) return;
   tallyN.replaceChildren(ltr(String(n)));
-  tally.classList.toggle('on', n > 0);
-  if (n > 0 && !isReduced()) {
-    tally.classList.remove('bump');
-    void tally.offsetWidth;
-    tally.classList.add('bump');
+  tally.classList.add('on');
+}
+
+function bumpTally(): void {
+  if (isReduced()) return;
+  tally.classList.remove('bump');
+  void tally.offsetWidth;
+  tally.classList.add('bump');
+}
+
+/** a small gold drop flies from the catch to the tally, then the tally counts it */
+export function catchToTally(n: number, x: number, y: number): void {
+  const to = tally.getBoundingClientRect();
+  if (isReduced() || !to.width || typeof HTMLElement.prototype.animate !== 'function') {
+    setTally(n);
+    return bumpTally();
   }
+  const fly = h('span', { class: 'fly-drop', 'aria-hidden': 'true' }, dropGlyph('fly-ico') as unknown as Node);
+  $('#app').append(fly);
+  fly.style.left = Math.round(x - 9) + 'px';
+  fly.style.top = Math.round(y - 12) + 'px';
+  const dx = to.left + 18 - x;
+  const dy = to.top + to.height / 2 - y;
+  const a = fly.animate(
+    [
+      { transform: 'translate(0, 0) scale(1.2)', opacity: 1 },
+      { transform: `translate(${dx * 0.45}px, ${dy * 0.45 - 40}px) scale(1)`, opacity: 1, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(0.6)`, opacity: 0.9 },
+    ],
+    { duration: 700, easing: 'cubic-bezier(0.4, 0, 0.3, 1)' },
+  );
+  a.onfinish = () => {
+    fly.remove();
+    setTally(n);
+    bumpTally();
+  };
 }
 
 // ---------- the caught name rises in gold from where it was touched ----------
@@ -142,15 +181,15 @@ export function catchName(text: string, x: number, y: number, gold = true): void
   const w = el.offsetWidth;
   const hh = el.offsetHeight;
   const left = Math.max(14, Math.min(window.innerWidth - w - 14, x - w / 2));
-  // it rises ~44 px: it starts low enough never to reach the HUD band (or the title card)
-  const top = Math.max(topTarget() + 50, Math.min(y - hh - 26, (stageGround || window.innerHeight) - hh - 6));
+  // it rises ~30 px: it starts low enough never to reach the HUD band (or the title card)
+  const top = Math.max(topTarget() + 40, Math.min(y - hh - 30, (stageGround || window.innerHeight) - hh - 6));
   el.style.left = Math.round(left) + 'px';
   el.style.top = Math.round(top) + 'px';
   window.setTimeout(() => {
     el.remove();
     const i = rising.indexOf(el);
     if (i >= 0) rising.splice(i, 1);
-  }, 1500);
+  }, 2300);
 }
 
 // ---------- year indicator: Gregorian + Hijri ----------
@@ -188,17 +227,26 @@ export function resetYear(): void {
 }
 
 // ---------- captions: film subtitles over the water, just under the shoreline ----------
-// Names enter one at a time with a calm rhythm (at least CAPTION_GAP apart); at most two stand at
-// once, the oldest bowing out first. Nothing is dropped unless names pile up.
-const CAPTION_GAP = 620;
-const MAX_LINES = 2;
-const pending: { text: string; ms: number; cls: string }[] = [];
-let lastCaption = -1e9;
+// One line of centred serif text, no box: a soft scrim lies behind the band while a name shows.
+// One name at a time, cross-dissolving; when names arrive faster than they can be read, two share
+// the line with a middle dot rather than stacking up or being dropped.
+const MIN_SHOW = 1300;
+interface Cap {
+  text: string;
+  ms: number;
+  cls: string;
+}
+const pending: Cap[] = [];
+let current: HTMLElement | null = null;
+let shownAt = 0;
+let capLeft = 0;
+let capTimer = 0;
 let pumpTimer = 0;
+let subsPaused = false;
 
 export function subtitle(text: string, ms = 2200, cls = ''): void {
   pending.push({ text, ms, cls });
-  while (pending.length > 3) {
+  while (pending.length > 4) {
     const lost = pending.shift()!;
     if (import.meta.env.DEV) {
       const w = window as unknown as { __subEvicted?: string[] };
@@ -216,77 +264,70 @@ function pump(): void {
     pending.length = 0;
     return;
   }
-  const wait = lastCaption + CAPTION_GAP - performance.now();
+  const wait = current ? shownAt + MIN_SHOW - performance.now() : 0;
   if (wait > 0) {
     pumpTimer = window.setTimeout(pump, wait);
     return;
   }
-  const { text, ms, cls } = pending.shift()!;
-  lastCaption = performance.now();
-  showCaption(text, ms, cls);
-  if (pending.length) pumpTimer = window.setTimeout(pump, CAPTION_GAP);
+  // names piling up: two share one line
+  const take = pending.length >= 2 ? pending.splice(0, 2) : pending.splice(0, 1);
+  showCaption(take);
 }
 
-function showCaption(text: string, ms: number, cls: string): void {
+function showCaption(items: Cap[]): void {
   setHint(false);
-  const line = h('p', { class: `sub ${cls}`.trim() }, h('span', { class: 'sub-text' }, text));
+  const parts: (Node | string)[] = [];
+  items.forEach((c, i) => {
+    if (i) parts.push(h('span', { class: 'sep', 'aria-hidden': 'true' }, ' · '));
+    parts.push(h('span', { class: `name ${c.cls}`.trim() }, c.text));
+  });
+  const line = h('p', { class: 'sub' }, ...parts);
+  if (current) fadeOut(current);
   subs.append(line);
-  const standing = [...subs.children].filter((c) => !c.classList.contains('out')) as HTMLElement[];
-  for (let i = 0; i < standing.length - MAX_LINES; i++) retire(standing[i], true);
-  while (subs.children.length > MAX_LINES + 2) subs.firstElementChild?.remove();
-  layoutLowerThird();
+  current = line;
+  shownAt = performance.now();
+  scrim?.classList.add('on');
   if (import.meta.env.DEV) {
     const w = window as unknown as { __subShown?: string[] };
-    (w.__subShown ??= []).push(text);
+    (w.__subShown ??= []).push(items.map((c) => c.text).join(' · '));
   }
-  const timer: SubTimer = { line, left: ms, since: performance.now(), id: 0 };
-  subTimers.add(timer);
-  arm(timer);
+  capLeft = Math.max(...items.map((c) => c.ms));
+  armCap();
 }
 
-function retire(line: HTMLElement, now = false): void {
-  for (const s of subTimers)
-    if (s.line === line) {
-      window.clearTimeout(s.id);
-      subTimers.delete(s);
-    }
-  if (now) {
-    line.remove();
-    return;
-  }
+function fadeOut(line: HTMLElement): void {
   line.classList.add('out');
-  window.setTimeout(() => line.remove(), 650);
+  window.setTimeout(() => line.remove(), 700);
 }
 
-// Subtitle timers pause with the rain (press-and-hold), so a name never expires while frozen.
-interface SubTimer {
-  line: HTMLElement;
-  left: number;
-  since: number;
-  id: number;
+function armCap(): void {
+  window.clearTimeout(capTimer);
+  const since = performance.now();
+  const left = capLeft;
+  capTimer = window.setTimeout(() => {
+    if (current) fadeOut(current);
+    current = null;
+    scrim?.classList.remove('on');
+    pump();
+  }, left);
+  capSince = since;
 }
-const subTimers = new Set<SubTimer>();
-let subsPaused = false;
-
-function arm(s: SubTimer): void {
-  s.since = performance.now();
-  s.id = window.setTimeout(() => retire(s.line), s.left);
-}
+let capSince = 0;
 
 export function pauseSubtitles(on: boolean): void {
   if (on === subsPaused) return;
   subsPaused = on;
-  for (const s of subTimers) {
-    if (on) {
-      window.clearTimeout(s.id);
-      s.left = Math.max(0, s.left - (performance.now() - s.since));
-    } else arm(s);
+  if (on) {
+    window.clearTimeout(capTimer);
+    window.clearTimeout(pumpTimer);
+    if (current) capLeft = Math.max(300, capLeft - (performance.now() - capSince));
+  } else {
+    if (current) armCap();
+    pump();
   }
-  if (!on) pump();
-  else window.clearTimeout(pumpTimer);
 }
 
-/** "paused, release to continue": just under the dial; the band it takes is reserved */
+/** "paused, release to continue": a faint single line under the dial; its band is reserved */
 export function setPausedNote(on: boolean): void {
   pauseEl.textContent = on ? t('rain.paused') : '';
   pauseEl.classList.toggle('on', on);
@@ -295,17 +336,19 @@ export function setPausedNote(on: boolean): void {
 }
 
 export function clearSubtitles(): void {
-  for (const s of subTimers) window.clearTimeout(s.id);
-  subTimers.clear();
+  window.clearTimeout(capTimer);
+  window.clearTimeout(pumpTimer);
   subsPaused = false;
   pending.length = 0;
-  window.clearTimeout(pumpTimer);
+  current = null;
   subs.replaceChildren();
+  scrim?.classList.remove('on');
   lastEl?.classList.remove('on');
   window.clearTimeout(lastTimer);
   dismissEraCard();
   pauseEl?.classList.remove('on');
   for (const r of rising.splice(0)) r.remove();
+  coach(null, 0, 0, 0);
   setTally(0);
   updateReserve();
 }
@@ -332,7 +375,8 @@ function rangeText(a: number, b: number): string {
  */
 export function eraCard(index: number, into = 0): void {
   const era = ERAS[index];
-  if (!eraEl || !era || era.id === 'son' || into > 1.2) return; // the last drop has its own line
+  if (!eraEl || !era || into > 1.2) return;
+  if (era.id === 'son') return sonCard();
   if (document.body.classList.contains('loupe') || pauseEl.classList.contains('on')) return;
   const [title, years] = splitEra(t(`era.${era.id}`));
   const h0 = hijriYear(era.years[0]);
@@ -349,6 +393,7 @@ export function eraCard(index: number, into = 0): void {
   eraEl.classList.add('shown');
   void eraEl.offsetWidth; // restart the transition
   eraEl.classList.add('on');
+  document.body.classList.add('titling');
   updateReserve();
   eraTimer = window.setTimeout(() => {
     eraEl?.classList.remove('on');
@@ -361,6 +406,7 @@ function dismissEraCard(): void {
   window.clearTimeout(eraTimer);
   window.clearTimeout(eraGone);
   eraEl?.classList.remove('on', 'shown');
+  document.body.classList.remove('titling');
   updateReserve();
 }
 
@@ -378,25 +424,42 @@ let labelText = '';
 let measureEl: HTMLElement | null = null;
 const radiusCache = new Map<string, number>();
 
-/** Smallest body radius (px) whose inner circle holds the name, capped for small screens. */
+/** the name's type size: it grows with the viewport (at least 20 px on a desktop) */
+function labelFont(): number {
+  const w = window.innerWidth;
+  return w >= 900 ? Math.min(26, Math.max(20, w * 0.0145)) : 18;
+}
+const fontCache = new Map<string, number>();
+
+/**
+ * Smallest lens radius (px) whose inner circle holds the name without breaking a word. If a word
+ * is too long even for the largest lens, the type shrinks instead (never "Hüsnüddu / a").
+ */
 export function measureDropLabel(text: string): number {
-  const key = `${document.documentElement.lang}|${text}`;
+  const key = `${document.documentElement.lang}|${window.innerWidth}|${text}`;
   const hit = radiusCache.get(key);
   if (hit) return hit;
   if (!measureEl) {
     measureEl = h('div', { class: 'loupe-name measure', 'aria-hidden': 'true' });
     document.body.append(measureEl);
-    // measure whole words: the drop grows until no word has to break
-    measureEl.style.overflowWrap = 'normal';
   }
   measureEl.textContent = text;
-  const max = Math.max(64, Math.min(112, window.innerWidth * 0.29));
-  let r = 52;
-  for (; r < max; r += 4) {
-    measureEl.style.width = Math.round(r * 1.3) + 'px';
-    if (measureEl.scrollHeight <= r * 1.1 && measureEl.scrollWidth <= r * 1.3 + 1) break;
+  const desk = window.innerWidth >= 900;
+  const max = desk ? Math.min(150, Math.max(96, window.innerWidth * 0.085)) : Math.max(64, Math.min(112, window.innerWidth * 0.29));
+  let font = labelFont();
+  let r = desk ? 70 : 52;
+  const fits = (rr: number) => {
+    measureEl!.style.width = Math.round(rr * 1.3) + 'px';
+    return measureEl!.scrollHeight <= rr * 1.12 && measureEl!.scrollWidth <= rr * 1.3 + 1;
+  };
+  measureEl.style.fontSize = font + 'px';
+  for (; r < max && !fits(r); r += 4);
+  while (!fits(r) && font > 13) {
+    font -= 1;
+    measureEl.style.fontSize = font + 'px';
   }
   radiusCache.set(key, r);
+  fontCache.set(text, font);
   return r;
 }
 
@@ -422,6 +485,7 @@ export function setDropLabel(text: string | null, x: number, y: number, r: numbe
     label.lang = document.documentElement.lang;
     // the page direction, so mixed names (Latin + Arabic punctuation) order correctly in RTL
     label.dir = document.documentElement.dir || 'ltr';
+    label.style.fontSize = (fontCache.get(text) ?? labelFont()) + 'px';
   }
   label.hidden = false;
   const w = Math.round(full * 1.3);
@@ -431,37 +495,59 @@ export function setDropLabel(text: string | null, x: number, y: number, r: numbe
   label.style.opacity = vis.toFixed(3);
 }
 
-// ---------- the last drop's line: it has the water to itself ----------
+// ---------- the last era's card: "Son damla" and the closing line, on the water ----------
 let lastEl: HTMLElement | null = null;
 let lastTimer = 0;
-export function lastLine(text: string, ms: number): void {
+function sonCard(): void {
   if (!lastEl) return;
-  lastEl.textContent = text;
+  lastEl.replaceChildren(
+    h('span', { class: 'era-kicker', 'aria-hidden': 'true' }),
+    h('span', { class: 'son-title' }, t('era.son')),
+    h('span', { class: 'son-line' }, t('rain.lastLine')),
+  );
   lastEl.classList.add('on');
   dismissEraCard();
   pending.length = 0;
-  for (const el of [...subs.children] as HTMLElement[]) if (!el.classList.contains('out')) retire(el);
+  if (current) fadeOut(current);
+  current = null;
+  window.clearTimeout(capTimer);
+  scrim?.classList.add('on');
   window.clearTimeout(lastTimer);
-  lastTimer = window.setTimeout(() => lastEl?.classList.remove('on'), ms);
+  // it leaves the very last seconds to the drop alone
+  lastTimer = window.setTimeout(() => {
+    lastEl?.classList.remove('on');
+    scrim?.classList.remove('on');
+  }, 3600);
 }
 
-/**
- * Lower third. Captions stack downward from the shoreline; they never run past the bottom of the
- * screen: when space is short the oldest leaves at once, and a lone caption that is still too
- * tall turns compact.
- */
-function layoutLowerThird(): void {
-  if (!subs || !document.body.classList.contains('in-game')) return;
-  const limit = window.innerHeight - 10 - safeInsets().b;
-  const standing = () => [...subs.children].filter((c) => !c.classList.contains('out')) as HTMLElement[];
-  const bottomOf = () => subs.getBoundingClientRect().bottom;
-  if (bottomOf() > limit) for (const el of [...subs.children] as HTMLElement[]) if (el.classList.contains('out')) el.remove();
-  let lines = standing();
-  while (lines.length > 1 && bottomOf() > limit) {
-    retire(lines[0], true);
-    lines = standing();
+/** kept for callers: the closing line now arrives with the last era's card */
+export function lastLine(): void {
+  sonCard();
+}
+
+// ---------- first-time hints over a drop ----------
+let coachEl: HTMLElement | null = null;
+let coachKind = '';
+const fineHover0 = () => !!window.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
+export function coach(kind: 'tap' | 'hold' | null, x: number, y: number, r: number): void {
+  if (!coachEl) return;
+  if (!kind) {
+    if (coachKind) {
+      coachKind = '';
+      coachEl.classList.remove('on');
+    }
+    return;
   }
-  if (lines.length === 1) lines[0].classList.toggle('compact', bottomOf() > limit);
+  if (kind !== coachKind) {
+    coachKind = kind;
+    const text = kind === 'tap' ? (fineHover0() ? t('transform.click') : t('transform.tap')) : fineHover0() ? t('rain.hoverHint') : t('rain.holdHint');
+    (coachEl.querySelector('.coach-text') as HTMLElement).textContent = text;
+    coachEl.classList.toggle('hold', kind === 'hold');
+    coachEl.classList.add('on');
+  }
+  const ring = Math.max(56, r * 3.4);
+  coachEl.style.setProperty('--ring', Math.round(ring) + 'px');
+  coachEl.style.transform = `translate(${x.toFixed(1)}px, ${(y - r * 0.5).toFixed(1)}px)`;
 }
 
 // ---------- letterbox for the turn at 0 ----------
@@ -473,8 +559,10 @@ export function letterbox(on: boolean): void {
 export function setHint(on: boolean): void {
   if (on && subs.children.length) on = false;
   if (on === hint.classList.contains('on')) return;
-  hint.textContent = on ? t('rain.hint') : '';
+  // the text stays while it fades out: never an empty line on the water
+  if (on) hint.textContent = t('rain.hint');
   hint.classList.toggle('on', on);
+  scrim?.classList.toggle('on', on || !!current);
 }
 
 // ---------- cards ----------
@@ -574,12 +662,14 @@ export function transform(onReady: () => void): void {
   setHint(false);
   setRing(0);
   dismissEraCard();
+  coach(null, 0, 0, 0);
   document.body.classList.add('transforming');
   dial.classList.add('center');
   const finish = () => {
     dialText.replaceChildren(ltr('2:3', 'two-three'));
     dial.classList.add('ready');
     dialTap.textContent = fineHover() ? t('transform.click') : t('transform.tap');
+    dialTap.classList.add('invite');
     dial.setAttribute('role', 'button');
     dial.setAttribute('tabindex', '0');
     dial.setAttribute('aria-label', t('transform.label'));
@@ -635,6 +725,7 @@ export function resetDial(): void {
   dial.removeAttribute('tabindex');
   dial.setAttribute('role', 'timer');
   dialTap.textContent = '';
+  dialTap.classList.remove('invite');
   setDial(RAIN_SECONDS);
   setRing(1);
 }

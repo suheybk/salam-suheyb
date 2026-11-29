@@ -87,8 +87,8 @@ const rain = new Rain(
       hud.eraCard(i, rain.elapsed - era.start);
     },
     onSpawn(d) {
-      // the closing line has the water to itself, then leaves the last seconds to the drop alone
-      if (d.type === 'last') hud.lastLine(t('rain.lastLine'), 5000);
+      // the closing line arrives with the last era's card (see onEra)
+      void d;
     },
     onMissed(d) {
       if (d.type === 'grey') {
@@ -107,7 +107,7 @@ const rain = new Rain(
       else plink();
       buzz(12);
       // the reward: the caught name rises in gold from the touch, and the tally counts it
-      hud.setTally([...state.caught].filter((id) => DROPS.find((x) => x.id === id)?.type !== 'last').length);
+      hud.catchToTally([...state.caught].filter((id) => DROPS.find((x) => x.id === id)?.type !== 'last').length, x, y);
       if (d.type !== 'big') hud.catchName(dropName(d), x, y, d.type !== 'grey');
       // a short stage (landscape phone, small window) shows the gathering's name alone
       if (d.type === 'big') hud.subtitle(window.innerHeight < 560 ? dropName(d) : `${dropName(d)} — ${dropDesc(d)}`, SUBTITLE_MS, 'scene');
@@ -135,6 +135,7 @@ const rain = new Rain(
       hud.hideMini();
     },
     onStage: (ground) => hud.setStage(ground),
+    coach: (kind, x, y, r) => hud.coach(kind, x, y, r),
     labelRadius: (d) => hud.measureDropLabel(dropName(d)),
     focusLabel: (d, x, y, r, k, full) => hud.setDropLabel(d ? dropName(d) : null, x, y, r, k, full),
   },

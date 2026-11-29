@@ -26,7 +26,9 @@
     "timeLeft": "Tiempo restante: {n} segundos",
     "hijri": "{y} H",
     "yearLabel": "Año {g}, hégira {h}",
-    "paused": "En pausa — suelta para continuar"
+    "paused": "En pausa — suelta para continuar",
+    "holdHint": "Deja el dedo cerca de una gota",
+    "hoverHint": "Deja el puntero sobre una gota"
   },
   "era": {
     "kokler": "Raíces, 1987–2009",

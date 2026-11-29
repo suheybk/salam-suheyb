@@ -64,6 +64,7 @@ const ICONS: Record<string, string[]> = {
   hunt: ['M12 20.5s6-5.4 6-10.2a6 6 0 10-12 0c0 4.8 6 10.2 6 10.2z', 'M12 7.6l.9 1.9 2 .3-1.5 1.4.4 2-1.8-1-1.8 1 .4-2-1.5-1.4 2-.3z'],
   check: ['M6 12.5l4 4 8-9'],
   listen: ['M8 5.5v13l10-6.5z'],
+  drop: ['M12 3.2c3.5 4.4 6.2 8 6.2 11.2a6.2 6.2 0 01-12.4 0c0-3.2 2.7-6.8 6.2-11.2z'],
 };
 
 export function icon(name: keyof typeof ICONS | string, cls = 'ico'): SVGElement {

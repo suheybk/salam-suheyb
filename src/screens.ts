@@ -239,7 +239,7 @@ export function lake(nav: Nav, st: AppState): void {
         'aria-expanded': 'false',
         'aria-haspopup': 'dialog',
       },
-      h('span', { class: 'gem', 'aria-hidden': 'true' }),
+      h('span', { class: 'gem', 'aria-hidden': 'true' }, icon('drop', 'gem-ico') as unknown as Node),
       h('span', { class: 'drop-label' }, dropName(d)),
       status ? h('span', { class: 'visually-hidden' }, `, ${status}`) : null,
     ) as HTMLButtonElement;
@@ -258,8 +258,8 @@ export function lake(nav: Nav, st: AppState): void {
   scroller.addEventListener('scroll', hidePeek, { passive: true });
   const legend = st.played
     ? h('p', { class: 'lake-legend', 'aria-hidden': 'true' },
-        h('span', { class: 'lg caught' }, h('span', { class: 'gem' }), t('lake.caught')),
-        h('span', { class: 'lg missed' }, h('span', { class: 'gem' }), t('lake.missed')),
+        h('span', { class: 'lg caught' }, h('span', { class: 'gem' }, icon('drop', 'gem-ico') as unknown as Node), t('lake.caught')),
+        h('span', { class: 'lg missed' }, h('span', { class: 'gem' }, icon('drop', 'gem-ico') as unknown as Node), t('lake.missed')),
       )
     : null;
   const panel = mount(
@@ -348,7 +348,7 @@ export function support(nav: Nav, st: AppState): void {
   );
   mount(
     'support',
-    h('div', { class: 'panel paper support-card scroll' },
+    h('div', { class: 'panel paper support-card invite scroll' },
       corners(),
       h('h2', {}, t('support.title')),
       h('p', { class: 'sub-h' }, ltrDates(t('support.subtitle'))),
@@ -442,12 +442,15 @@ export function form(nav: Nav, st: AppState): void {
   const submit = h('button', { class: 'btn primary', type: 'submit' }, t('form.submit')) as HTMLButtonElement;
 
   const f = h('form', { class: 'contact', novalidate: true },
-    h('div', { class: 'fields' },
-      field('name', 'text', 'given-name', t('form.name'), {}, 'full'),
-      field('city', 'text', 'address-level2', t('form.city'), {}, 'half'),
-      phone,
-      field('email', 'email', 'email', t('form.email'), { inputmode: 'email', spellcheck: 'false', dir: 'ltr' }, 'half'),
-      field('instagram', 'text', 'username', t('form.instagram'), { dir: 'ltr', placeholder: t('form.instagramPlaceholder'), autocapitalize: 'none', spellcheck: 'false' }, 'half'),
+    field('name', 'text', 'given-name', t('form.name'), {}, 'full name-field'),
+    h('fieldset', { class: 'anyone' },
+      h('legend', {}, h('span', {}, t('form.hint'))),
+      h('div', { class: 'fields' },
+        field('city', 'text', 'address-level2', t('form.city'), {}, 'half'),
+        phone,
+        field('email', 'email', 'email', t('form.email'), { inputmode: 'email', spellcheck: 'false', dir: 'ltr' }, 'half'),
+        field('instagram', 'text', 'username', t('form.instagram'), { dir: 'ltr', placeholder: t('form.instagramPlaceholder'), autocapitalize: 'none', spellcheck: 'false' }, 'half'),
+      ),
     ),
     h('div', { class: 'consent' },
       consent,
@@ -515,7 +518,7 @@ export function form(nav: Nav, st: AppState): void {
     h('div', { class: 'panel paper form-card scroll' },
       corners(),
       h('h2', {}, t('form.lead')),
-      h('p', { class: 'intro' }, st.formFromHunt ? t('form.huntNote') : t('form.hint')),
+      st.formFromHunt ? h('p', { class: 'intro' }, t('form.huntNote')) : null,
       divider(),
       f,
     ),
@@ -584,8 +587,8 @@ export function thanks(nav: Nav, st: AppState): void {
     return b;
   };
   const more = h('div', { class: 'more', hidden: true },
-    mk('private_tour', t('hunt.privateTour'), 'btn'),
-    mk('bursa_tour', t('hunt.bursaTour'), 'btn'),
+    mk('private_tour', t('hunt.privateTour'), 'linkish'),
+    mk('bursa_tour', t('hunt.bursaTour'), 'linkish'),
   );
   const moreBtn = h('button', { class: 'linkish', type: 'button', 'aria-expanded': 'false' }, t('hunt.more'));
   moreBtn.addEventListener('click', () => {
@@ -593,9 +596,11 @@ export function thanks(nav: Nav, st: AppState): void {
     moreBtn.setAttribute('aria-expanded', String(!more.hidden));
   });
   const meet = meetingUrl();
-  const secondary = [
-    meet ? withIcon(h('a', { class: 'btn', href: meet, target: '_blank', rel: 'noopener noreferrer' }), 'meet', t('thanks.meeting')) : null,
-    st.played ? withIcon(h('button', { class: 'btn', type: 'button', onclick: share }), 'share', t('thanks.share')) : null,
+  const quiet = [
+    st.played ? withIcon(h('button', { class: 'linkish', type: 'button', onclick: share }), 'share', t('thanks.share')) : null,
+    meet ? withIcon(h('a', { class: 'linkish', href: meet, target: '_blank', rel: 'noopener noreferrer' }), 'meet', t('thanks.meeting')) : null,
+    withIcon(h('button', { class: 'linkish', type: 'button', onclick: () => nav.again() }), 'again', t('thanks.again')),
+    withIcon(h('a', { class: 'linkish', href: 'https://suheybk.com' }), 'site', t('thanks.site')),
   ].filter(Boolean) as HTMLElement[];
 
   mount(
@@ -612,17 +617,13 @@ export function thanks(nav: Nav, st: AppState): void {
         // static vCard; contact details live only in that file
         withIcon(h('a', { class: 'btn primary', href: '/suheyb-karaman.vcf', type: 'text/vcard' }), 'contact', t('thanks.addContact')),
       ),
-      secondary.length ? h('div', { class: `actions ${secondary.length === 1 ? 'single' : 'pair'}` }, ...secondary) : null,
       h('section', { class: 'hunt' },
         h('div', { class: 'hunt-head' }, icon('hunt', 'hunt-ico') as unknown as Node, h('h3', {}, t('hunt.title'))),
         h('p', { class: 'sub-h' }, t('hunt.subtitle')),
         h('div', { class: 'hunt-actions' }, mk('hunt', t('hunt.join'), 'btn'), moreBtn),
         more,
       ),
-      h('div', { class: 'row end actions pair' },
-        withIcon(h('button', { class: 'btn ghost', type: 'button', onclick: () => nav.again() }), 'again', t('thanks.again')),
-        withIcon(h('a', { class: 'btn ghost', href: 'https://suheybk.com' }), 'site', t('thanks.site')),
-      ),
+      h('nav', { class: 'row end quiet-links' }, ...quiet),
       toast.el,
     ),
   );

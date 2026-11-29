@@ -98,10 +98,14 @@ void main(){
 
 export const silFrag = /* glsl */ `
 uniform vec3 uCol; uniform vec3 uFogCol; uniform float uFog; uniform float uOpacity;
-uniform float uMist; uniform float uMistH; uniform vec3 uRim; uniform float uRimAmt; uniform float uFlash;
+uniform float uMist; uniform float uMistH; uniform vec3 uRim; uniform float uRimAmt; uniform float uFlash; uniform sampler2D tNoise;
 varying float vY; varying float vX;
 void main(){
   vec3 c = mix(uCol, uFogCol, uFog);
+  // the silhouettes are printed on paper: a mottled ground and a fine vertical fibre
+  float n = texture2D(tNoise, vec2(vX, vY) * 0.035).b * 0.6 + texture2D(tNoise, vec2(vX * 0.6, vY * 0.12)).b * 0.4;
+  c *= 0.86 + 0.28 * n;
+  c += uFogCol * 0.06 * smoothstep(0.55, 0.9, n);
   c = mix(c, uFogCol, (1.0 - smoothstep(0.0, uMistH, vY)) * uMist);
   c += uRim * uRimAmt * smoothstep(0.0, 40.0, vY) * 0.25;
   c += vec3(0.45, 0.5, 0.7) * uFlash * 0.22;
@@ -133,13 +137,14 @@ void main(){
 
 // ---------- glowing points: windows, lamps, clock face, screens ----------
 export const glowVert = /* glsl */ `
-attribute vec4 aP; attribute vec4 aC; attribute vec2 aS;
-uniform float uTime;
+attribute vec4 aP; attribute vec4 aC; attribute vec3 aS;
+uniform float uTime; uniform float uEraT;
 varying vec2 vQ; varying vec4 vC; varying float vK;
 void main(){
   vQ = position.xy * 2.0;
   float fl = aC.a > 0.0 ? 0.82 + 0.18 * sin(uTime * (1.3 + aC.a * 3.0) + aC.a * 50.0) * sin(uTime * 0.7 + aC.a * 9.0) : 1.0;
-  vC = vec4(aC.rgb * fl, 1.0);
+  float on = aS.z > 0.0 ? smoothstep(aS.z, aS.z + 0.7, uEraT) : 1.0;
+  vC = vec4(aC.rgb * fl * on, 1.0);
   vK = aS.y;
   vec4 mv = modelViewMatrix * vec4(aP.xyz, 1.0);
   mv.xy += position.xy * vec2(aP.w, aP.w * aS.x);
@@ -300,7 +305,7 @@ uniform vec2 uRes; uniform float uShore; uniform float uTanH; uniform float uAsp
 uniform float uTime; uniform float uWave; uniform float uRainAmt;
 uniform vec4 uRip[12];
 uniform vec3 uLightDir; uniform vec3 uLightCol; uniform float uSpec;
-uniform vec3 uDeep; uniform vec3 uShoreCol; uniform float uGold; uniform vec3 uHazeCol; uniform float uFlash;
+uniform vec3 uDeep; uniform vec3 uShoreCol; uniform float uGold; uniform vec3 uHazeCol; uniform float uFlash; uniform float uFill;
 varying vec2 vUv;
 
 vec2 rainRings(vec2 p, float t){
@@ -354,6 +359,8 @@ void main(){
   vec2 ruv = vec2(uv.x + n.x * 0.035, 1.0 - m + n.z * 0.05 * (0.4 + near));
   ruv.y = clamp(ruv.y, 1.0 - uShore + 0.001, 0.999);
   vec3 refl = texture2D(tBg, ruv).rgb;
+  // where the mirror would run past the top of the picture, it fades into deep water (no hard edge)
+  refl = mix(uDeep * 1.4 + uHazeCol * 0.15, refl, smoothstep(-0.02, 0.14, m));
 
   float cosI = clamp(dot(-dir, n), 0.0, 1.0);
   float fres = 0.18 + 0.82 * pow(1.0 - cosI, 5.0);
@@ -363,13 +370,15 @@ void main(){
 
   vec3 R = reflect(dir, n);
   float sdot = max(dot(R, uLightDir), 0.0);
-  col += uLightCol * (pow(sdot, 900.0) * 2.4 + pow(sdot, 120.0) * 0.35) * uSpec;
+  col += uLightCol * min(pow(sdot, 900.0) * 1.5 + pow(sdot, 120.0) * 0.3, 1.2) * uSpec;
+  // drop by drop, a lake forms: the gathered light warms and lifts the water
+  col += mix(vec3(0.05, 0.1, 0.18), vec3(0.16, 0.12, 0.05), 0.4) * uFill * (0.55 + 0.45 * near);
   col += mix(uLightCol, vec3(0.9, 0.95, 1.0), 0.5) * crest * 0.6;
   col += vec3(0.5, 0.56, 0.78) * uFlash * 0.25 * fres;
 
   float px = (yt - uShore) * uRes.y;
   col = mix(col, uHazeCol, exp(-px * 0.09) * 0.55);
-  col += uShoreCol * exp(-px * px * 0.18) * uGold;
+  col += uShoreCol * exp(-px * px * 0.18) * uGold * (1.0 + 0.8 * uFill);
   col += (hash12(gl_FragCoord.xy) - 0.5) / 160.0;
   gl_FragColor = vec4(col, 1.0);
 }`;
@@ -424,7 +433,7 @@ float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clam
 float sq(float x){ return x * x; }
 
 float shape(vec2 p, float kind, float mag, float r){
-  float dd = sdUneven(p, 1.0, 0.07, 2.05);
+  float dd = sdUneven(p, 1.0, 0.15, 2.0);
   if (kind > 0.5 && kind < 1.5) {
     float L = 34.0 / r; float w = 1.1 / r;
     float ds = sdSeg(p, vec2(0.0, 0.0), vec2(0.0, L)) - w;
@@ -561,64 +570,69 @@ void shadeAll(){
   bool gold = kind > 1.5 && kind < 2.5;
   bool last = kind > 2.5 && kind < 3.5;
   bool feat = kind > 3.5 && kind < 4.5;
-  bool blue = kind < 0.5 || feat;
 
-  // a drop is a tiny lens: the world behind it shows upside down and wider. Magnified it stays a
-  // lens (clear glass, the scene inverted inside), just a larger one.
+  // ONE water material for every drop (blue, gold, the last one, magnified): a luminous tinted
+  // body, the world behind only as a soft low-frequency glow, a bright rim, an inner highlight,
+  // a caustic at the base, and a constant edge so it can never vanish on any background
+  vec3 tint = vec3(0.40, 0.66, 1.0);
+  if (gold) tint = vec3(1.0, 0.71, 0.28);
+  if (last) tint = vec3(1.0, 0.93, 0.78);
+  if (grey) tint = vec3(0.78, 0.80, 0.88);
+
   vec2 local = vPix - vA.xy;
-  vec2 bend = n.xy * vec2(1.0, -1.0) * r * 0.9;
-  vec3 refr = bg(vA.xy - local * mix(2.3, 1.35, smoothstep(0.1, 0.9, mag)) - bend * (1.0 - 0.4 * mag));
-
-  vec3 tint = vec3(0.72, 0.9, 1.06);
-  if (gold) tint = vec3(1.2, 0.94, 0.56);
-  if (last) tint = vec3(1.25, 1.22, 1.16);
-  if (grey) tint = vec3(0.86, 0.87, 0.93);
-  tint = mix(tint, vec3(0.92, 0.97, 1.04), 0.6 * mag); // a magnified lens is clearer glass
-  vec3 col = refr * tint * 1.05 + (gold ? vec3(0.16, 0.09, 0.0) : last ? vec3(0.3) : vec3(0.02, 0.05, 0.1)) * (1.0 - 0.6 * mag);
-  if (gold) col = mix(col * 0.55 + vec3(0.5, 0.31, 0.08) + vec3(1.0, 0.74, 0.34) * (0.18 + 0.42 * depth) * smoothstep(0.6, -0.8, p.y), col, 0.55 * mag);
-  if (last) col = mix(col, vec3(0.97, 0.97, 1.0), 0.6) + 0.12;
-  // luminous water: blue drops carry their own light, brightest low in the belly
-  if (blue) col += vec3(0.22, 0.5, 1.0) * (0.16 + 0.36 * depth) * smoothstep(0.9, -0.9, p.y) * (1.0 - 0.75 * mag);
-
-  float fres = pow(1.0 - n.z, 2.2);
-  col += mix(uSky * 0.8 + 0.15, vec3(1.0), 0.35 + 0.4 * mag) * fres * (0.55 + 0.35 * mag);
-  col *= mix(0.45, 1.0, smoothstep(0.0, 0.16, -d)); // dark meniscus outline: legible on a bright sky
-  float caus = smoothstep(0.16, 0.0, abs(length(p - vec2(0.0, 0.12)) - 0.7)) * smoothstep(-0.1, -0.6, p.y);
-  col += (gold ? vec3(1.0, 0.8, 0.4) : vec3(0.85, 0.95, 1.0)) * caus * (0.45 + 0.6 * mag);
-  vec2 h1 = p - vec2(-0.36, 0.34); h1 = mat2(0.85, 0.52, -0.52, 0.85) * h1;
-  float spec = exp(-(h1.x * h1.x / 0.012 + h1.y * h1.y / 0.05));
-  spec += exp(-dot(p - vec2(0.3, -0.42), p - vec2(0.3, -0.42)) / 0.006) * 0.5;
-  spec += exp(-dot(p - vec2(-0.05, 1.45), p - vec2(-0.05, 1.45)) / 0.004) * 0.35;
-
-  if (mag > 0.0) {
-    // the magnified lens: a bright rim of light along the glass edge, the glass a shade deeper
-    // in the middle so the name set in it reads (a soft falloff, never a disc)
-    float rim = exp(-sq((d + 0.035) / 0.03));
-    col += vec3(1.0, 0.98, 0.92) * rim * 0.55 * mag;
-    float mid = exp(-dot(p - vec2(0.0, 0.02), p - vec2(0.0, 0.02)) * 1.6);
-    col *= 1.0 - 0.42 * mid * smoothstep(0.2, 0.8, mag);
-    spec *= 1.0 - 0.55 * mid * mag; // no glint across the letters
+  vec2 S = vA.xy - local * mix(1.5, 0.8, smoothstep(0.1, 0.9, mag)) - n.xy * vec2(1.0, -1.0) * r * 0.45;
+  float br = max(5.0, r * mix(0.6, 0.5, mag));
+  vec3 refr = bg(S) * 0.12;
+  for (int i = 0; i < 8; i++) {
+    float a = float(i) * 0.7854;
+    refr += bg(S + vec2(cos(a), sin(a)) * br) * 0.07 + bg(S + vec2(cos(a + 0.39), sin(a + 0.39)) * br * 2.0) * 0.04;
   }
-  col += vec3(1.0) * spec * (grey ? 0.6 : 0.95);
+  float lum = dot(refr, vec3(0.299, 0.587, 0.114));
+  // an emissive floor: the water carries its own light even against a night sky (gold most of all)
+  vec3 col = mix(refr * 0.8, tint * ((gold || last) ? 0.62 + 0.4 * lum : 0.38 + 0.5 * lum), last ? 0.8 : gold ? 0.78 : 0.62) * 0.85;
+  float belly = smoothstep(0.9, -0.8, p.y);
+  col += tint * (0.12 + 0.36 * depth) * belly * (last ? 1.5 : gold ? 1.1 : 1.0);
+  if (last) col += vec3(1.0, 0.9, 0.66) * exp(-dot(p - vec2(0.0, -0.12), p - vec2(0.0, -0.12)) * 2.4) * 0.85 + vec3(0.12);
+  float fres = pow(1.0 - n.z, 2.6);
+  col += mix(tint, vec3(1.0), 0.6) * fres * (0.6 + 0.3 * mag);
+  float caus = smoothstep(0.2, 0.0, abs(length(p - vec2(0.0, 0.15)) - 0.72)) * smoothstep(-0.2, -0.7, p.y);
+  col += mix(tint, vec3(1.0), 0.5) * caus * 0.6;
+  vec2 h1 = p - vec2(-0.36, 0.3); h1 = mat2(0.85, 0.52, -0.52, 0.85) * h1;
+  float spec = exp(-(h1.x * h1.x / 0.014 + h1.y * h1.y / 0.06)) * 0.85;
+  spec += exp(-dot(p - vec2(0.28, -0.45), p - vec2(0.28, -0.45)) / 0.008) * 0.3;
+  if (mag > 0.0) {
+    // the lens: a soft core of deeper tinted water behind the name keeps its contrast constant
+    float core = exp(-dot(p - vec2(0.0, 0.02), p - vec2(0.0, 0.02)) * 1.25);
+    vec3 deep = tint * 0.2 + vec3(0.02, 0.03, 0.07);
+    col = mix(col, deep, core * 0.66 * smoothstep(0.15, 0.7, mag));
+    spec *= 1.0 - core * min(1.0, mag * 1.2);
+  }
+  col += vec3(1.0) * spec;
 
   float pulse = 0.5 + 0.5 * sin(uTime * 3.2 + seed * 10.0);
-  vec3 haloC = vec3(0.55, 0.78, 1.0); float haloA = 0.3;
-  if (feat) { haloC = vec3(1.0, 0.78, 0.38); haloA = 0.45 + 0.25 * pulse; }
-  if (gold) { haloC = vec3(1.0, 0.74, 0.32); haloA = 0.75 + 0.15 * pulse; }
-  if (last) { haloC = vec3(1.0, 0.98, 0.92); haloA = 1.25; }
-  if (grey) { haloC = vec3(0.8, 0.8, 0.88); haloA = 0.05 + 0.2 * mag; }
-  haloA = mix(haloA, max(haloA, 0.45), mag);
-  haloA *= (1.0 - smoothstep(0.0, 0.6, fly));
-  float halo = exp(-max(d, 0.0) * (last ? 1.6 : 1.8)) * (1.0 - inside) * haloA * 0.55;
-  // a hairline of ink just outside the glass: the drop holds its edge on a bright window or sky
-  float ink = exp(-sq(max(d, 0.0) / (1.7 / max(r, 1.0)))) * (1.0 - inside) * (grey && mag < 0.3 ? 0.0 : 0.55) * (1.0 - smoothstep(0.0, 0.6, fly));
+  vec3 haloC = mix(tint, vec3(1.0), 0.25); float haloA = 0.32;
+  if (feat) { haloC = vec3(1.0, 0.8, 0.42); haloA = 0.5 + 0.2 * pulse; }
+  if (gold) { haloA = 0.6 + 0.12 * pulse; }
+  if (last) { haloC = vec3(1.0, 0.95, 0.84); haloA = 1.3; }
+  if (grey) { haloA = 0.06 + 0.2 * mag; }
+  haloA = mix(haloA, max(haloA, 0.42), mag);
+  float noFly = 1.0 - smoothstep(0.0, 0.6, fly);
+  haloA *= noFly;
+  float outD = max(d, 0.0);
+  float halo = exp(-outD * (last ? 1.25 : 2.0)) * (1.0 - inside) * haloA * 0.5;
+  // the constant edge: an ink hairline hugging the glass and a light line just outside it
+  float px = outD * r;
+  float edgeOn = (grey && mag < 0.3 ? 0.0 : 1.0) * noFly;
+  float ink = exp(-sq(px / 1.5)) * (1.0 - inside) * 0.72 * edgeOn;
+  float lit = exp(-sq((px - 2.8) / 1.2)) * (1.0 - inside) * 0.4 * edgeOn;
+  vec3 litC = mix(haloC, vec3(1.0), 0.5);
   if (grey && mag < 0.3) {
     float tail = smoothstep(0.0, 34.0 / r, p.y);
     col = vec3(0.82, 0.83, 0.9);
     inside *= (1.0 - tail * 0.85) * 0.55;
     halo = 0.0;
   }
-  gl_FragColor = vec4((col * inside + haloC * halo) * alpha, (inside + ink * (1.0 - inside)) * alpha);
+  gl_FragColor = vec4((col * inside + haloC * halo + litC * lit) * alpha, min(1.0, inside + ink) * alpha);
 }
 
 void main(){

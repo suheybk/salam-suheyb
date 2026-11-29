@@ -26,7 +26,9 @@
     "timeLeft": "Kalan süre: {n} saniye",
     "hijri": "{y} h.",
     "yearLabel": "Yıl {g}, hicrî {h}",
-    "paused": "Duraklatıldı — devam için bırak"
+    "paused": "Duraklatıldı — devam için bırak",
+    "holdHint": "Parmağını bir damlanın yakınında tut",
+    "hoverHint": "Fareyi bir damlanın üzerinde tut"
   },
   "era": {
     "kokler": "Kökler, 1987–2009",
