@@ -1,0 +1,423 @@
+{
+  "_meta": {
+    "language": "中文"
+  },
+  "meta": {
+    "title": "Damlaya Damlaya",
+    "description": "自1998年以来的所有作品，一滴一滴，123秒落下。点一点，汇入湖中。"
+  },
+  "opening": {
+    "title": "Damlaya Damlaya",
+    "tagline": "我自1998年以来做过的一切，在123秒内如雨落下。把你点到的收进湖里。",
+    "start": "开始",
+    "skip": "跳过游戏，查看列表",
+    "byline": "Suheyb Karaman"
+  },
+  "ui": {
+    "soundOn": "开启声音",
+    "soundOff": "关闭声音",
+    "language": "语言",
+    "close": "关闭",
+    "loading": "加载中…"
+  },
+  "rain": {
+    "hint": "点击水滴",
+    "lastLine": "我们终将写下遗嘱，离开这个世界；愿这些水滴留存。",
+    "timeLeft": "剩余时间：{n} 秒",
+    "hijri": "希吉来历 {y} 年",
+    "yearLabel": "公元 {g} 年，希吉来历 {h} 年"
+  },
+  "era": {
+    "kokler": "根，1998–2009",
+    "atolye": "工作室与机构，2010–2022",
+    "urunler": "产品，2022–2026",
+    "saganak": "2026 年的倾盆大雨",
+    "bulusmalar": "相聚，2026年11月 – 2027年2月",
+    "son": "最后一滴"
+  },
+  "transform": {
+    "seconds": "{n} 秒",
+    "minSec": "{m} 分 {s} 秒",
+    "tap": "点击",
+    "label": "黄牛章 2:3 — 打开经文"
+  },
+  "verse": {
+    "title": "黄牛章，第3节",
+    "translation": "他们确信幽玄，谨守拜功，并分舍我所给与他们的。",
+    "ref": "黄牛章 2:3",
+    "source": "译文：马坚（Tanzil.net）",
+    "arabicSource": "阿拉伯原文：Tanzil 项目，tanzil.net（奥斯曼体）",
+    "continue": "继续"
+  },
+  "lake": {
+    "title": "湖",
+    "summary": "123秒内你接住了 {total} 滴中的 {caught} 滴",
+    "summaryList": "全部水滴：{total}",
+    "hint": "点击水滴打开卡片。",
+    "featured": "精选",
+    "caught": "已接住",
+    "missed": "错过",
+    "continue": "继续"
+  },
+  "card": {
+    "grey": "这个我们还没做成。也许和你一起。",
+    "open": "打开链接",
+    "close": "关闭",
+    "soon": "即将上线"
+  },
+  "support": {
+    "title": "一起去多哈吧",
+    "subtitle": "Web Summit Qatar，2027年1月31日 – 2月3日",
+    "intro": "点选你想支持的项目；Suheyb 会通过邮件回复你。这里不收取任何费用。",
+    "flight": "机票",
+    "hotel": "酒店",
+    "tour": "游览",
+    "gift": "礼物",
+    "selected": "已选",
+    "thanks": "谢谢",
+    "skip": "跳过",
+    "continue": "继续"
+  },
+  "form": {
+    "lead": "方便我们回复你",
+    "hint": "填写其中一项即可。",
+    "huntNote": "寻宝活动需要能联系到你；请留下一种联系方式。",
+    "name": "你的名字（选填）",
+    "city": "城市",
+    "phone": "电话",
+    "email": "邮箱",
+    "instagram": "Instagram",
+    "instagramPlaceholder": "@username",
+    "consent": "我同意你们保存这些信息以便联系我。",
+    "privacy": "隐私声明",
+    "submit": "发送",
+    "sending": "发送中…",
+    "skip": "跳过",
+    "errEmpty": "城市、电话、邮箱或 Instagram：至少填写一项。",
+    "errEmail": "邮箱地址似乎无效。",
+    "errPhone": "电话号码似乎无效。",
+    "errInstagram": "Instagram 用户名似乎无效。",
+    "errConsent": "请勾选同意框后发送。",
+    "errBot": "验证尚未完成；请稍等几秒后重试。",
+    "errNetwork": "发送失败。请检查网络后重试。",
+    "errRate": "尝试次数过多；请稍后重试。",
+    "errField": "有字段过长或无效；请检查后重试。"
+  },
+  "thanks": {
+    "title": "谢谢",
+    "body": "我们已收到你的信息；Suheyb 会回复你。",
+    "bodyAnon": "谢谢你来玩。",
+    "share": "分享",
+    "shareText": "我在123秒内接住了 {n} 滴水。",
+    "copied": "链接已复制",
+    "again": "再玩一次",
+    "site": "前往 suheybk.com"
+  },
+  "hunt": {
+    "title": "下一站，街头：伊斯坦布尔寻宝",
+    "subtitle": "苏丹艾哈迈德周边（圣索菲亚、高门）；20–35 分钟",
+    "join": "算我一个",
+    "noted": "已记下，谢谢",
+    "more": "更多",
+    "privateTour": "私人导览",
+    "bursaTour": "乘大巴一日游布尔萨"
+  },
+  "drops": {
+    "ilk-web-sitesi": {
+      "desc": "1998年，用 HTML 编写",
+      "name": "第一个网站"
+    },
+    "pcb-montaji": {
+      "desc": "高中时在一家电脑公司；土耳其最早的 PCB 组装之一",
+      "name": "PCB 组装"
+    },
+    "pakistan": {
+      "desc": "初识 Cambridge IGCSE 课程"
+    },
+    "kanada": {
+      "desc": "送报纸，第二所高中",
+      "name": "加拿大"
+    },
+    "universite": {
+      "desc": "",
+      "name": "大学"
+    },
+    "rand-telifi": {
+      "desc": "RAND Corporation 的一本书；2008年购得版权，却始终未能出版"
+    },
+    "seta-tercumeler": {
+      "desc": "培训与图书翻译",
+      "name": "SETA、翻译、Genç Siviller"
+    },
+    "atolye": {
+      "desc": "2010年后：翻译、新闻、电影、网站、活动、游戏、软件",
+      "name": "工作室"
+    },
+    "tabadul": {
+      "desc": "语言交换聚会；始于伊斯坦布尔，作为 Tabadul Ankara 已逾八年。场地：7K Coffee、Mekan Kafe"
+    },
+    "sabah-namazi-programlari": {
+      "desc": "在清真寺相聚做晨礼的人，礼拜后边跑步边听古兰经的人，骑摩托车去清真寺的人，带着学生去清真寺的人，以及与他们相似的人。",
+      "name": "晨礼聚会"
+    },
+    "yazilimci-bulusmalari": {
+      "desc": "仅仅因为参与，就塑造了我的聚会",
+      "name": "开发者聚会"
+    },
+    "dida": {
+      "desc": "跨学科设计机构；2022年正式成立"
+    },
+    "mdd-studio": {
+      "desc": "纸品与文具品牌"
+    },
+    "bidah-innovations": {
+      "desc": "研发与硬件"
+    },
+    "uluslararasi-goz-vakfi": {
+      "desc": "副主席"
+    },
+    "qurany-kids": {
+      "desc": "已上架 App Store 和 Google Play"
+    },
+    "hifzband": {
+      "desc": "可穿戴背诵设备：播放 MP3，并听你复诵"
+    },
+    "husnuddua": {
+      "desc": "基于 al-Hizb al-A'zam 的祈祷游戏"
+    },
+    "plog-fit": {
+      "desc": "边跑步边捡垃圾的应用"
+    },
+    "meshweret": {
+      "desc": "一个贸易团体的应用"
+    },
+    "mu-cahede": {
+      "desc": "MMA 与健身应用"
+    },
+    "laiba": {
+      "desc": "游戏化教育平台"
+    },
+    "seyf-ul-bahr": {
+      "desc": "策略卡牌游戏"
+    },
+    "ihya": {
+      "desc": "“从家到世界”；浏览器中的每日功修游戏"
+    },
+    "sirat": {
+      "desc": "古兰经主题地理寻宝游戏"
+    },
+    "geo-tafakkur": {
+      "desc": ""
+    },
+    "didatasarim-com": {
+      "desc": "机构网站；一串 3D 桑葚"
+    },
+    "suheybk-com": {
+      "desc": "Han Bekçisi（客栈守护人）；个人网站"
+    },
+    "bidahinovations-com": {
+      "desc": "讽刺风格的实验室网站"
+    },
+    "mddstudio-co": {
+      "desc": "MDD Studio 的商店"
+    },
+    "sticker-kulliyati": {
+      "desc": "一千多张贴纸的系列",
+      "name": "贴纸全集"
+    },
+    "boyama-kitabi": {
+      "desc": "《古兰经中的植物与动物》",
+      "name": "涂色书"
+    },
+    "islamization-of-ai": {
+      "desc": "一篇文章"
+    },
+    "gamification-of-islam": {
+      "desc": "一篇文章"
+    },
+    "seytanin-tuzaklari": {
+      "desc": "一本书"
+    },
+    "karavan-koperatifi": {
+      "name": "房车合作社"
+    },
+    "ulus-ogrenci-yurdu": {
+      "name": "乌卢斯学生宿舍"
+    },
+    "aricilik-uygulamasi": {
+      "name": "养蜂应用"
+    },
+    "sanidar": {
+      "desc": "狙击第一人称射击游戏"
+    },
+    "joper": {
+      "desc": "宪兵特种行动游戏"
+    },
+    "hur-ma-com": {
+      "desc": "椰枣网店"
+    },
+    "kasap-defteri": {
+      "desc": "MuhasebAI 应用"
+    },
+    "kulliye": {
+      "desc": "伊玛目模拟游戏"
+    },
+    "tek-kisilik-ordu": {
+      "desc": "一个游戏项目"
+    },
+    "hayal-perdesi": {
+      "desc": "卡拉格兹与哈吉瓦特皮影戏项目"
+    },
+    "osmanlica-oku": {
+      "desc": "AI 奥斯曼土耳其语阅读助手"
+    },
+    "632games-com": {
+      "desc": "家庭友好游戏门户，支持15种语言"
+    },
+    "632-oyun": {
+      "desc": "Google Play 应用"
+    },
+    "sayi-sofrasi": {
+      "desc": "数字合并益智游戏"
+    },
+    "kina-gecesi": {
+      "desc": "换装游戏"
+    },
+    "lezzet-rotasi": {
+      "desc": "7座城市，7道地方美食"
+    },
+    "kule-fethi": {
+      "desc": "塔楼对战；Fetih 1453 是其中一个模式"
+    },
+    "golge-ustasi": {
+      "desc": "潜行游戏"
+    },
+    "cini-mahjong": {
+      "desc": "1000关"
+    },
+    "talim": {
+      "desc": "1–12年级课程，土耳其语；529个主题"
+    },
+    "balkilavuzu": {
+      "desc": "30关，两个镜头"
+    },
+    "kuresel-gucler": {
+      "desc": "物理益智，100关"
+    },
+    "icat-cagi": {
+      "desc": "穿越科技史的策略游戏"
+    },
+    "hasir-top": {
+      "desc": "藤球"
+    },
+    "umre-yolu": {
+      "desc": "穿越巡游天房与奔走的跑酷"
+    },
+    "nohut-pilav-otomati": {
+      "name": "鹰嘴豆饭自动售卖机"
+    },
+    "mini-veri-merkezi": {
+      "name": "迷你数据中心"
+    },
+    "sonsuzluk-makineleri": {
+      "name": "无限机器"
+    },
+    "rawda-resort-isitma": {
+      "name": "Rawda Resort 供暖"
+    },
+    "kayyo-klonu": {
+      "name": "Kayyo 克隆"
+    },
+    "cami-gozluk-kampanyasi": {
+      "name": "清真寺眼镜公益活动"
+    },
+    "belgesel": {
+      "name": "纪录片"
+    },
+    "arapca-sozluk-portali": {
+      "name": "阿拉伯语词典门户",
+      "desc": "Lügat Portalı，阿拉伯语词典网站"
+    },
+    "rc-yaris": {
+      "name": "RC 赛车",
+      "desc": "自带应用、后端和固件的 RC 赛车系统"
+    },
+    "turk-askeri": {
+      "desc": "浏览器游戏，现已上线"
+    },
+    "kim-lan-senin-patronun": {
+      "desc": "浏览器游戏，现已上线"
+    },
+    "adam-man": {
+      "desc": "网页原型和 Unity 套件"
+    },
+    "akabe": {
+      "desc": "用 Phaser 制作的浏览器游戏"
+    },
+    "silatman": {
+      "desc": "在浏览器中玩的网页游戏"
+    },
+    "okculuk": {
+      "name": "射箭"
+    },
+    "ptt-oyunu": {
+      "name": "PTT 游戏"
+    },
+    "yaran-yolu": {
+      "desc": "用 Phaser 制作的浏览器游戏"
+    },
+    "bocek-aksiyon": {
+      "desc": "已在 632games 上线的游戏"
+    },
+    "hobi-serisi": {
+      "name": "爱好系列",
+      "desc": "632games 上的28款小游戏系列"
+    },
+    "hicaz-demiryolu": {
+      "desc": "已在 632games 上线的游戏"
+    },
+    "korkusuz-bal-porsugu": {
+      "desc": "30关，113个物种"
+    },
+    "toprak-defteri": {
+      "desc": "已在 632games 上线的游戏"
+    },
+    "sudoku-bahcesi": {
+      "desc": "已在 632games 上线的数独游戏"
+    },
+    "zeydin-gunlugu": {
+      "desc": "已在 632 Oyun 应用上线"
+    },
+    "zaman-kafilesi": {
+      "desc": "632 Oyun 应用“观看”栏目中的17集动画系列"
+    },
+    "basically-english": {
+      "desc": "移动应用，2026年11月交付"
+    },
+    "gmc-summit": {
+      "desc": "座无虚席的大厅",
+      "when": "2026年，伊斯坦布尔"
+    },
+    "stk-fuari": {
+      "desc": "伊斯兰世界非政府组织联盟博览会；关于乌玛未被看见之地的 VR 影片，来自巴勒斯坦的橄榄油和扎阿塔",
+      "when": "2026年11月26–27日",
+      "name": "非政府组织博览会"
+    },
+    "sharq-forum": {
+      "desc": "倾听乌玛的忧虑",
+      "when": "2026年11月28日"
+    },
+    "muslim-tech": {
+      "desc": "科技与乌玛同桌",
+      "when": "2026年11月29日，MTF"
+    },
+    "web-summit-qatar": {
+      "desc": "凭 632games.com 和 didatasarim.com 入选",
+      "when": "2027年1月31日 – 2月3日，多哈",
+      "name": "入选 Web Summit Qatar"
+    },
+    "wasiyet": {
+      "desc": "撰写遗嘱的网站"
+    }
+  }
+}

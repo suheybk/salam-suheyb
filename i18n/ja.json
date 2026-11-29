@@ -1,0 +1,423 @@
+{
+  "_meta": {
+    "language": "日本語"
+  },
+  "meta": {
+    "title": "Damlaya Damlaya",
+    "description": "1998年からのすべてを、一滴ずつ、123秒で。タップして湖へ集めよう。"
+  },
+  "opening": {
+    "title": "Damlaya Damlaya",
+    "tagline": "1998年から私がつくってきたものが、123秒の雨になって降る。触れたものを湖に集めよう。",
+    "start": "はじめる",
+    "skip": "ゲームを飛ばして一覧を見る",
+    "byline": "Suheyb Karaman"
+  },
+  "ui": {
+    "soundOn": "サウンドをオン",
+    "soundOff": "サウンドをオフ",
+    "language": "言語",
+    "close": "閉じる",
+    "loading": "読み込み中…"
+  },
+  "rain": {
+    "hint": "しずくをタップ",
+    "lastLine": "私たちは遺言を書き、この世を去る。このしずくが残りますように。",
+    "timeLeft": "残り時間：{n}秒",
+    "hijri": "ヒジュラ暦{y}年",
+    "yearLabel": "西暦{g}年、ヒジュラ暦{h}年"
+  },
+  "era": {
+    "kokler": "ルーツ、1998–2009",
+    "atolye": "工房と組織、2010–2022",
+    "urunler": "プロダクト、2022–2026",
+    "saganak": "2026年の土砂降り",
+    "bulusmalar": "出会い、2026年11月 – 2027年2月",
+    "son": "最後のしずく"
+  },
+  "transform": {
+    "seconds": "{n}秒",
+    "minSec": "{m}分{s}秒",
+    "tap": "タップ",
+    "label": "雌牛章 2:3 — 節をひらく"
+  },
+  "verse": {
+    "title": "雌牛章 第3節",
+    "translation": "主を畏れる者たちとは，幽玄界を信じ，礼拝の務めを守り，またわれが授けたものを施す者，",
+    "ref": "雌牛章 2:3",
+    "source": "訳：三田了一（quran.com）",
+    "arabicSource": "アラビア語原文：Tanzil プロジェクト、tanzil.net（ウスマーン体）",
+    "continue": "つづける"
+  },
+  "lake": {
+    "title": "湖",
+    "summary": "123秒で{total}滴中{caught}滴をキャッチ",
+    "summaryList": "すべてのしずく：{total}",
+    "hint": "しずくをタップするとカードが開きます。",
+    "featured": "注目",
+    "caught": "キャッチ",
+    "missed": "逃した",
+    "continue": "つづける"
+  },
+  "card": {
+    "grey": "これはまだ実現できていません。あなたとなら、きっと。",
+    "open": "リンクを開く",
+    "close": "閉じる",
+    "soon": "近日公開"
+  },
+  "support": {
+    "title": "一緒にドーハへ行こう",
+    "subtitle": "Web Summit Qatar、2027年1月31日 – 2月3日",
+    "intro": "応援したい項目をタップしてください。Suheyb からメールでご連絡します。ここで支払いは発生しません。",
+    "flight": "航空券",
+    "hotel": "ホテル",
+    "tour": "観光",
+    "gift": "贈り物",
+    "selected": "選択済み",
+    "thanks": "ありがとう",
+    "skip": "スキップ",
+    "continue": "つづける"
+  },
+  "form": {
+    "lead": "ご連絡のために",
+    "hint": "どれか一つで十分です。",
+    "huntNote": "宝探しにはご連絡先が必要です。連絡先を一つ残してください。",
+    "name": "お名前（任意）",
+    "city": "都市",
+    "phone": "電話",
+    "email": "メール",
+    "instagram": "Instagram",
+    "instagramPlaceholder": "@username",
+    "consent": "連絡のためにこの情報が保管されることに同意します。",
+    "privacy": "プライバシー通知",
+    "submit": "送信",
+    "sending": "送信中…",
+    "skip": "スキップ",
+    "errEmpty": "都市・電話・メール・Instagram のうち、少なくとも一つを入力してください。",
+    "errEmail": "メールアドレスが正しくないようです。",
+    "errPhone": "電話番号が正しくないようです。",
+    "errInstagram": "Instagram ユーザー名が正しくないようです。",
+    "errConsent": "送信するには同意にチェックしてください。",
+    "errBot": "確認が終わっていません。数秒待ってから再度お試しください。",
+    "errNetwork": "送信できませんでした。接続を確認して再度お試しください。",
+    "errRate": "試行回数が多すぎます。少し待ってから再度お試しください。",
+    "errField": "長すぎるか無効な項目があります。確認して再度お試しください。"
+  },
+  "thanks": {
+    "title": "ありがとう",
+    "body": "情報が届きました。Suheyb からご連絡します。",
+    "bodyAnon": "遊んでくれてありがとう。",
+    "share": "シェア",
+    "shareText": "123秒で{n}滴キャッチしました。",
+    "copied": "リンクをコピーしました",
+    "again": "もう一度遊ぶ",
+    "site": "suheybk.com へ"
+  },
+  "hunt": {
+    "title": "次は街へ：イスタンブールで宝探し",
+    "subtitle": "スルタンアフメット周辺（アヤソフィア、バーブ・アーリー）。20〜35分",
+    "join": "参加したい",
+    "noted": "記録しました、ありがとう",
+    "more": "もっと見る",
+    "privateTour": "プライベートガイドツアー",
+    "bursaTour": "バスで行くブルサ日帰りツアー"
+  },
+  "drops": {
+    "ilk-web-sitesi": {
+      "desc": "1998年、HTMLで作成",
+      "name": "最初のウェブサイト"
+    },
+    "pcb-montaji": {
+      "desc": "高校時代にコンピューター会社で。トルコ初期のPCB組立のひとつ",
+      "name": "PCB組立"
+    },
+    "pakistan": {
+      "desc": "Cambridge IGCSE カリキュラムとの最初の出会い"
+    },
+    "kanada": {
+      "desc": "新聞配達、二つ目の高校",
+      "name": "カナダ"
+    },
+    "universite": {
+      "desc": "",
+      "name": "大学"
+    },
+    "rand-telifi": {
+      "desc": "RAND Corporation の本。2008年に版権を取得したが、出版には至らず"
+    },
+    "seta-tercumeler": {
+      "desc": "研修と書籍の翻訳",
+      "name": "SETA、翻訳、Genç Siviller"
+    },
+    "atolye": {
+      "desc": "2010年以降：翻訳、報道、映像、ウェブ、イベント、ゲーム、ソフトウェア",
+      "name": "工房"
+    },
+    "tabadul": {
+      "desc": "言語交換の集い。イスタンブールで始まり、Tabadul Ankara として8年以上続く。会場：7K Coffee、Mekan Kafe"
+    },
+    "sabah-namazi-programlari": {
+      "desc": "夜明けの礼拝のためにモスクに集う人、その後走りながらクルアーンを聴く人、バイクでモスクへ向かう人、生徒を連れてモスクへ行く人、そしてそのような人たち。",
+      "name": "夜明けの礼拝の集い"
+    },
+    "yazilimci-bulusmalari": {
+      "desc": "参加するだけで今の自分をつくってくれた集い",
+      "name": "開発者の集い"
+    },
+    "dida": {
+      "desc": "分野横断のデザインエージェンシー。2022年に正式設立"
+    },
+    "mdd-studio": {
+      "desc": "紙と文具のブランド"
+    },
+    "bidah-innovations": {
+      "desc": "研究開発とハードウェア"
+    },
+    "uluslararasi-goz-vakfi": {
+      "desc": "副会長"
+    },
+    "qurany-kids": {
+      "desc": "App Store と Google Play で配信中"
+    },
+    "hifzband": {
+      "desc": "MP3を聞かせ、復唱を受けとる、身につける暗記デバイス"
+    },
+    "husnuddua": {
+      "desc": "『アル・ヒズブ・アル・アアザム』に基づく祈りのゲーム"
+    },
+    "plog-fit": {
+      "desc": "ゴミを拾いながら走るアプリ"
+    },
+    "meshweret": {
+      "desc": "ある商人グループのためのアプリ"
+    },
+    "mu-cahede": {
+      "desc": "MMAとフィットネスのアプリ"
+    },
+    "laiba": {
+      "desc": "ゲーミフィケーション教育プラットフォーム"
+    },
+    "seyf-ul-bahr": {
+      "desc": "戦略カードゲーム"
+    },
+    "ihya": {
+      "desc": "「家から世界へ」。ブラウザで遊ぶ毎日の礼拝ゲーム"
+    },
+    "sirat": {
+      "desc": "クルアーンのジオキャッシングゲーム"
+    },
+    "geo-tafakkur": {
+      "desc": ""
+    },
+    "didatasarim-com": {
+      "desc": "エージェンシーのサイト。3Dの桑の実の房"
+    },
+    "suheybk-com": {
+      "desc": "Han Bekçisi（宿の番人）。個人サイト"
+    },
+    "bidahinovations-com": {
+      "desc": "風刺的な研究所サイト"
+    },
+    "mddstudio-co": {
+      "desc": "MDD Studio のショップ"
+    },
+    "sticker-kulliyati": {
+      "desc": "千枚を超えるステッカーシリーズ",
+      "name": "ステッカー全集"
+    },
+    "boyama-kitabi": {
+      "desc": "『クルアーンの植物と動物』",
+      "name": "ぬりえ本"
+    },
+    "islamization-of-ai": {
+      "desc": "エッセイ"
+    },
+    "gamification-of-islam": {
+      "desc": "エッセイ"
+    },
+    "seytanin-tuzaklari": {
+      "desc": "本"
+    },
+    "karavan-koperatifi": {
+      "name": "キャラバン協同組合"
+    },
+    "ulus-ogrenci-yurdu": {
+      "name": "ウルス学生寮"
+    },
+    "aricilik-uygulamasi": {
+      "name": "養蜂アプリ"
+    },
+    "sanidar": {
+      "desc": "スナイパーFPS"
+    },
+    "joper": {
+      "desc": "憲兵隊特殊作戦ゲーム"
+    },
+    "hur-ma-com": {
+      "desc": "デーツのオンラインショップ"
+    },
+    "kasap-defteri": {
+      "desc": "MuhasebAI アプリ"
+    },
+    "kulliye": {
+      "desc": "イマーム・シミュレーション"
+    },
+    "tek-kisilik-ordu": {
+      "desc": "ゲームプロジェクト"
+    },
+    "hayal-perdesi": {
+      "desc": "カラギョズとハジヴァトの影絵芝居プロジェクト"
+    },
+    "osmanlica-oku": {
+      "desc": "AIによるオスマン語読解アシスタント"
+    },
+    "632games-com": {
+      "desc": "15言語対応のファミリー向けゲームポータル"
+    },
+    "632-oyun": {
+      "desc": "Google Play アプリ"
+    },
+    "sayi-sofrasi": {
+      "desc": "数字を合体させるパズル"
+    },
+    "kina-gecesi": {
+      "desc": "着せ替えゲーム"
+    },
+    "lezzet-rotasi": {
+      "desc": "7つの都市、7つの郷土料理"
+    },
+    "kule-fethi": {
+      "desc": "タワーバトル。Fetih 1453 はそのモードのひとつ"
+    },
+    "golge-ustasi": {
+      "desc": "ステルスゲーム"
+    },
+    "cini-mahjong": {
+      "desc": "1000ステージ"
+    },
+    "talim": {
+      "desc": "1〜12年生向けの授業、トルコ語。529テーマ"
+    },
+    "balkilavuzu": {
+      "desc": "30ステージ、2つのカメラ"
+    },
+    "kuresel-gucler": {
+      "desc": "物理パズル、100ステージ"
+    },
+    "icat-cagi": {
+      "desc": "技術の歴史をたどる戦略ゲーム"
+    },
+    "hasir-top": {
+      "desc": "セパタクロー"
+    },
+    "umre-yolu": {
+      "desc": "タワーフとサアイを駆け抜けるラン"
+    },
+    "nohut-pilav-otomati": {
+      "name": "ひよこ豆ピラフの自販機"
+    },
+    "mini-veri-merkezi": {
+      "name": "ミニデータセンター"
+    },
+    "sonsuzluk-makineleri": {
+      "name": "無限マシン"
+    },
+    "rawda-resort-isitma": {
+      "name": "Rawda Resort の暖房"
+    },
+    "kayyo-klonu": {
+      "name": "Kayyo クローン"
+    },
+    "cami-gozluk-kampanyasi": {
+      "name": "モスクのメガネキャンペーン"
+    },
+    "belgesel": {
+      "name": "ドキュメンタリー"
+    },
+    "arapca-sozluk-portali": {
+      "name": "アラビア語辞書ポータル",
+      "desc": "Lügat Portalı、アラビア語辞書サイト"
+    },
+    "rc-yaris": {
+      "name": "RCレース",
+      "desc": "専用アプリ、バックエンド、ファームウェアを備えたRCレースシステム"
+    },
+    "turk-askeri": {
+      "desc": "ブラウザゲーム、公開中"
+    },
+    "kim-lan-senin-patronun": {
+      "desc": "ブラウザゲーム、公開中"
+    },
+    "adam-man": {
+      "desc": "ウェブプロトタイプと Unity キット"
+    },
+    "akabe": {
+      "desc": "Phaser で作ったブラウザゲーム"
+    },
+    "silatman": {
+      "desc": "ブラウザで遊ぶウェブゲーム"
+    },
+    "okculuk": {
+      "name": "弓術"
+    },
+    "ptt-oyunu": {
+      "name": "PTT ゲーム"
+    },
+    "yaran-yolu": {
+      "desc": "Phaser で作ったブラウザゲーム"
+    },
+    "bocek-aksiyon": {
+      "desc": "632games で公開中のゲーム"
+    },
+    "hobi-serisi": {
+      "name": "ホビーシリーズ",
+      "desc": "632games の小さなゲーム28本のシリーズ"
+    },
+    "hicaz-demiryolu": {
+      "desc": "632games で公開中のゲーム"
+    },
+    "korkusuz-bal-porsugu": {
+      "desc": "30ステージ、113種"
+    },
+    "toprak-defteri": {
+      "desc": "632games で公開中のゲーム"
+    },
+    "sudoku-bahcesi": {
+      "desc": "632games で公開中の数独ゲーム"
+    },
+    "zeydin-gunlugu": {
+      "desc": "632 Oyun アプリで公開中"
+    },
+    "zaman-kafilesi": {
+      "desc": "632 Oyun アプリの「見る」コーナーにある全17話のアニメシリーズ"
+    },
+    "basically-english": {
+      "desc": "モバイルアプリ、2026年11月に納品"
+    },
+    "gmc-summit": {
+      "desc": "満員の会場",
+      "when": "2026年、イスタンブール"
+    },
+    "stk-fuari": {
+      "desc": "イスラム世界NGO連合のフェア。ウンマの見えない土地を描くVR映画、パレスチナのオリーブオイルとザアタル",
+      "when": "2026年11月26–27日",
+      "name": "NGOフェア"
+    },
+    "sharq-forum": {
+      "desc": "ウンマの悩みに耳を傾ける",
+      "when": "2026年11月28日"
+    },
+    "muslim-tech": {
+      "desc": "テクノロジーとウンマが同じテーブルに",
+      "when": "2026年11月29日、MTF"
+    },
+    "web-summit-qatar": {
+      "desc": "632games.com と didatasarim.com で採択",
+      "when": "2027年1月31日 – 2月3日、ドーハ",
+      "name": "Web Summit Qatar に採択"
+    },
+    "wasiyet": {
+      "desc": "遺言を書くためのウェブサイト"
+    }
+  }
+}

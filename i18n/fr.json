@@ -1,0 +1,423 @@
+{
+  "_meta": {
+    "language": "Français"
+  },
+  "meta": {
+    "title": "Damlaya Damlaya",
+    "description": "Tout ce qui a été fait depuis 1998, goutte à goutte, en 123 secondes. Touche-les pour les verser dans le lac."
+  },
+  "opening": {
+    "title": "Damlaya Damlaya",
+    "tagline": "Tout ce que j'ai fait depuis 1998 tombe en pluie en 123 secondes. Rassemble dans le lac celles que tu touches.",
+    "start": "Commencer",
+    "skip": "Passer le jeu, voir la liste",
+    "byline": "Suheyb Karaman"
+  },
+  "ui": {
+    "soundOn": "Activer le son",
+    "soundOff": "Couper le son",
+    "language": "Langue",
+    "close": "Fermer",
+    "loading": "Chargement…"
+  },
+  "rain": {
+    "hint": "Touche les gouttes",
+    "lastLine": "Nous écrirons notre testament et quitterons ce monde ; que ces gouttes demeurent.",
+    "timeLeft": "Temps restant : {n} secondes",
+    "hijri": "{y} H",
+    "yearLabel": "Année {g}, hégire {h}"
+  },
+  "era": {
+    "kokler": "Racines, 1998–2009",
+    "atolye": "Atelier et institutions, 2010–2022",
+    "urunler": "Produits, 2022–2026",
+    "saganak": "L'averse de 2026",
+    "bulusmalar": "Rencontres, novembre 2026 – février 2027",
+    "son": "La dernière goutte"
+  },
+  "transform": {
+    "seconds": "{n} s",
+    "minSec": "{m} min {s} s",
+    "tap": "touche",
+    "label": "Al-Baqara 2:3 — ouvrir le verset"
+  },
+  "verse": {
+    "title": "Sourate Al-Baqara, verset 3",
+    "translation": "qui croient à l'invisible et accomplissent la Salât et dépensent (dans l'obéissance à Allah), de ce que Nous leur avons attribué,",
+    "ref": "Al-Baqara 2:3",
+    "source": "Traduction : Muhammad Hamidullah (Tanzil.net)",
+    "arabicSource": "Texte arabe : Projet Tanzil, tanzil.net (écriture uthmani)",
+    "continue": "Continuer"
+  },
+  "lake": {
+    "title": "Le lac",
+    "summary": "Tu as attrapé {caught} gouttes sur {total} en 123 secondes",
+    "summaryList": "Toutes les gouttes : {total}",
+    "hint": "Touche une goutte pour ouvrir sa fiche.",
+    "featured": "À la une",
+    "caught": "attrapée",
+    "missed": "manquée",
+    "continue": "Continuer"
+  },
+  "card": {
+    "grey": "Nous n'y sommes pas encore arrivés. Peut-être avec toi.",
+    "open": "Ouvrir le lien",
+    "close": "Fermer",
+    "soon": "Bientôt"
+  },
+  "support": {
+    "title": "Allons ensemble à Doha",
+    "subtitle": "Web Summit Qatar, 31 janvier – 3 février 2027",
+    "intro": "Touche ce pour quoi tu aimerais aider ; Suheyb te répondra par e-mail. Aucun paiement n'est pris ici.",
+    "flight": "Vol",
+    "hotel": "Hôtel",
+    "tour": "Excursion",
+    "gift": "Cadeau",
+    "selected": "choisi",
+    "thanks": "Merci",
+    "skip": "Passer",
+    "continue": "Continuer"
+  },
+  "form": {
+    "lead": "Pour pouvoir te répondre",
+    "hint": "Un seul de ces champs suffit.",
+    "huntNote": "Pour la chasse au trésor, il nous faut un moyen de te joindre ; laisse un contact.",
+    "name": "Ton nom (facultatif)",
+    "city": "Ville",
+    "phone": "Téléphone",
+    "email": "E-mail",
+    "instagram": "Instagram",
+    "instagramPlaceholder": "@utilisateur",
+    "consent": "J'accepte que vous conserviez ces informations pour me contacter.",
+    "privacy": "Avis de confidentialité",
+    "submit": "Envoyer",
+    "sending": "Envoi…",
+    "skip": "Passer",
+    "errEmpty": "Ville, téléphone, e-mail ou Instagram : remplis au moins un champ.",
+    "errEmail": "Cette adresse e-mail ne semble pas valide.",
+    "errPhone": "Ce numéro de téléphone ne semble pas valide.",
+    "errInstagram": "Ce nom d'utilisateur Instagram ne semble pas valide.",
+    "errConsent": "Coche la case de consentement pour envoyer.",
+    "errBot": "La vérification n'est pas terminée ; attends quelques secondes et réessaie.",
+    "errNetwork": "Envoi impossible. Vérifie ta connexion et réessaie.",
+    "errRate": "Trop de tentatives ; attends un peu et réessaie.",
+    "errField": "Un champ est trop long ou invalide ; vérifie-le et réessaie."
+  },
+  "thanks": {
+    "title": "Merci",
+    "body": "Tes informations nous sont parvenues ; Suheyb te répondra.",
+    "bodyAnon": "Merci d'avoir joué.",
+    "share": "Partager",
+    "shareText": "J'ai attrapé {n} gouttes en 123 secondes.",
+    "copied": "Lien copié",
+    "again": "Rejouer",
+    "site": "Aller sur suheybk.com"
+  },
+  "hunt": {
+    "title": "Ensuite, la rue : chasse au trésor à Istanbul",
+    "subtitle": "Autour de Sultanahmet (Sainte-Sophie, Bâb-ı Âlî) ; 20–35 minutes",
+    "join": "Je viens aussi",
+    "noted": "C'est noté, merci",
+    "more": "Plus",
+    "privateTour": "Visite guidée privée",
+    "bursaTour": "Excursion d'une journée à Bursa en bus"
+  },
+  "drops": {
+    "ilk-web-sitesi": {
+      "desc": "1998, écrit en HTML",
+      "name": "Premier site web"
+    },
+    "pcb-montaji": {
+      "desc": "Dans une société informatique pendant le lycée ; l'un des premiers assemblages de PCB en Turquie",
+      "name": "Assemblage de PCB"
+    },
+    "pakistan": {
+      "desc": "Première rencontre avec le programme Cambridge IGCSE"
+    },
+    "kanada": {
+      "desc": "Distribution de journaux, un deuxième lycée",
+      "name": "Canada"
+    },
+    "universite": {
+      "desc": "",
+      "name": "Université"
+    },
+    "rand-telifi": {
+      "desc": "Un livre de la RAND Corporation ; droits acquis en 2008, mais jamais publié"
+    },
+    "seta-tercumeler": {
+      "desc": "Formations et traductions de livres",
+      "name": "SETA, traductions, Genç Siviller"
+    },
+    "atolye": {
+      "desc": "Après 2010 : traduction, journalisme, cinéma, web, événements, jeux, logiciels",
+      "name": "L'Atelier"
+    },
+    "tabadul": {
+      "desc": "Rencontres d'échange linguistique ; nées à Istanbul, c'est Tabadul Ankara depuis plus de huit ans. Lieux : 7K Coffee, Mekan Kafe"
+    },
+    "sabah-namazi-programlari": {
+      "desc": "Ceux qui se retrouvent à la mosquée pour la prière de l'aube, qui écoutent le Coran en courant ensuite, qui vont à la mosquée à moto, qui y vont avec leurs élèves, et d'autres encore.",
+      "name": "Rencontres de la prière de l'aube"
+    },
+    "yazilimci-bulusmalari": {
+      "desc": "Des rencontres qui m'ont façonné, simplement en y participant",
+      "name": "Rencontres de développeurs"
+    },
+    "dida": {
+      "desc": "Agence de design interdisciplinaire ; fondée officiellement en 2022"
+    },
+    "mdd-studio": {
+      "desc": "Marque de papier et de papeterie"
+    },
+    "bidah-innovations": {
+      "desc": "R&D et matériel"
+    },
+    "uluslararasi-goz-vakfi": {
+      "desc": "Vice-président"
+    },
+    "qurany-kids": {
+      "desc": "Disponible sur l'App Store et Google Play"
+    },
+    "hifzband": {
+      "desc": "Un appareil portable de mémorisation qui diffuse un MP3 et écoute ta répétition"
+    },
+    "husnuddua": {
+      "desc": "Un jeu d'invocations basé sur al-Hizb al-A'zam"
+    },
+    "plog-fit": {
+      "desc": "Une appli de course pour ramasser les déchets en chemin"
+    },
+    "meshweret": {
+      "desc": "Une appli pour un groupe commercial"
+    },
+    "mu-cahede": {
+      "desc": "Appli de MMA et de fitness"
+    },
+    "laiba": {
+      "desc": "Plateforme éducative ludifiée"
+    },
+    "seyf-ul-bahr": {
+      "desc": "Jeu de cartes stratégique"
+    },
+    "ihya": {
+      "desc": "« De la maison au monde » ; un jeu d'adoration quotidienne dans le navigateur"
+    },
+    "sirat": {
+      "desc": "Un jeu de géocaching coranique"
+    },
+    "geo-tafakkur": {
+      "desc": ""
+    },
+    "didatasarim-com": {
+      "desc": "Le site de l'agence ; une grappe de mûres en 3D"
+    },
+    "suheybk-com": {
+      "desc": "Han Bekçisi (le gardien du caravansérail) ; site personnel"
+    },
+    "bidahinovations-com": {
+      "desc": "Un site satirique de laboratoire"
+    },
+    "mddstudio-co": {
+      "desc": "La boutique de MDD Studio"
+    },
+    "sticker-kulliyati": {
+      "desc": "Une série de plus de mille autocollants",
+      "name": "Collection d'autocollants"
+    },
+    "boyama-kitabi": {
+      "desc": "Plantes et animaux dans le Coran",
+      "name": "Livre de coloriage"
+    },
+    "islamization-of-ai": {
+      "desc": "Un essai"
+    },
+    "gamification-of-islam": {
+      "desc": "Un essai"
+    },
+    "seytanin-tuzaklari": {
+      "desc": "Un livre"
+    },
+    "karavan-koperatifi": {
+      "name": "Coopérative de caravanes"
+    },
+    "ulus-ogrenci-yurdu": {
+      "name": "Résidence étudiante Ulus"
+    },
+    "aricilik-uygulamasi": {
+      "name": "Appli d'apiculture"
+    },
+    "sanidar": {
+      "desc": "Un jeu de tir de sniper à la première personne"
+    },
+    "joper": {
+      "desc": "Un jeu d'opérations spéciales de la gendarmerie"
+    },
+    "hur-ma-com": {
+      "desc": "Une boutique en ligne de dattes"
+    },
+    "kasap-defteri": {
+      "desc": "L'appli MuhasebAI"
+    },
+    "kulliye": {
+      "desc": "Un jeu de simulation d'imam"
+    },
+    "tek-kisilik-ordu": {
+      "desc": "Un projet de jeu"
+    },
+    "hayal-perdesi": {
+      "desc": "Un projet de théâtre d'ombres Karagöz et Hacivat"
+    },
+    "osmanlica-oku": {
+      "desc": "Un assistant de lecture IA pour le turc ottoman"
+    },
+    "632games-com": {
+      "desc": "Un portail de jeux familial en 15 langues"
+    },
+    "632-oyun": {
+      "desc": "Appli Google Play"
+    },
+    "sayi-sofrasi": {
+      "desc": "Un puzzle de fusion de nombres"
+    },
+    "kina-gecesi": {
+      "desc": "Un jeu d'habillage"
+    },
+    "lezzet-rotasi": {
+      "desc": "7 villes, 7 plats régionaux"
+    },
+    "kule-fethi": {
+      "desc": "Bataille de tours ; Fetih 1453 est l'un de ses modes"
+    },
+    "golge-ustasi": {
+      "desc": "Un jeu d'infiltration"
+    },
+    "cini-mahjong": {
+      "desc": "1000 niveaux"
+    },
+    "talim": {
+      "desc": "Cours pour les classes 1 à 12, en turc ; 529 thèmes"
+    },
+    "balkilavuzu": {
+      "desc": "30 niveaux, deux caméras"
+    },
+    "kuresel-gucler": {
+      "desc": "Un puzzle de physique, 100 niveaux"
+    },
+    "icat-cagi": {
+      "desc": "Un jeu de stratégie à travers l'histoire de la technologie"
+    },
+    "hasir-top": {
+      "desc": "Sepak takraw"
+    },
+    "umre-yolu": {
+      "desc": "Une course à travers le tawaf et le sa'y"
+    },
+    "nohut-pilav-otomati": {
+      "name": "Distributeur de riz aux pois chiches"
+    },
+    "mini-veri-merkezi": {
+      "name": "Mini centre de données"
+    },
+    "sonsuzluk-makineleri": {
+      "name": "Machines de l'infini"
+    },
+    "rawda-resort-isitma": {
+      "name": "Chauffage du Rawda Resort"
+    },
+    "kayyo-klonu": {
+      "name": "Clone de Kayyo"
+    },
+    "cami-gozluk-kampanyasi": {
+      "name": "Campagne de lunettes dans les mosquées"
+    },
+    "belgesel": {
+      "name": "Documentaire"
+    },
+    "arapca-sozluk-portali": {
+      "name": "Portail de dictionnaire arabe",
+      "desc": "Lügat Portalı, un site de dictionnaire arabe"
+    },
+    "rc-yaris": {
+      "name": "Course RC",
+      "desc": "Un système de course RC avec son appli, son serveur et son firmware"
+    },
+    "turk-askeri": {
+      "desc": "Un jeu par navigateur, désormais en ligne"
+    },
+    "kim-lan-senin-patronun": {
+      "desc": "Un jeu par navigateur, désormais en ligne"
+    },
+    "adam-man": {
+      "desc": "Un prototype web et un kit Unity"
+    },
+    "akabe": {
+      "desc": "Un jeu par navigateur créé avec Phaser"
+    },
+    "silatman": {
+      "desc": "Un jeu web qui se joue dans le navigateur"
+    },
+    "okculuk": {
+      "name": "Tir à l'arc"
+    },
+    "ptt-oyunu": {
+      "name": "Jeu PTT"
+    },
+    "yaran-yolu": {
+      "desc": "Un jeu par navigateur créé avec Phaser"
+    },
+    "bocek-aksiyon": {
+      "desc": "Un jeu en ligne sur 632games"
+    },
+    "hobi-serisi": {
+      "name": "Série loisirs",
+      "desc": "Une série de 28 petits jeux sur 632games"
+    },
+    "hicaz-demiryolu": {
+      "desc": "Un jeu en ligne sur 632games"
+    },
+    "korkusuz-bal-porsugu": {
+      "desc": "30 niveaux, 113 espèces"
+    },
+    "toprak-defteri": {
+      "desc": "Un jeu en ligne sur 632games"
+    },
+    "sudoku-bahcesi": {
+      "desc": "Un jeu de sudoku en ligne sur 632games"
+    },
+    "zeydin-gunlugu": {
+      "desc": "Disponible dans l'appli 632 Oyun"
+    },
+    "zaman-kafilesi": {
+      "desc": "Une série animée de 17 épisodes dans la section Regarder de l'appli 632 Oyun"
+    },
+    "basically-english": {
+      "desc": "Une appli mobile, livrée en novembre 2026"
+    },
+    "gmc-summit": {
+      "desc": "Une salle comble",
+      "when": "2026, Istanbul"
+    },
+    "stk-fuari": {
+      "desc": "Le salon de l'Union des ONG du monde islamique ; un film VR sur les terres invisibles de la oumma, huile d'olive et zaatar de Palestine",
+      "when": "26–27 novembre 2026",
+      "name": "Salon des ONG"
+    },
+    "sharq-forum": {
+      "desc": "Écouter les préoccupations de la oumma",
+      "when": "28 novembre 2026"
+    },
+    "muslim-tech": {
+      "desc": "La technologie et la oumma à la même table",
+      "when": "29 novembre 2026, MTF"
+    },
+    "web-summit-qatar": {
+      "desc": "Accepté avec 632games.com et didatasarim.com",
+      "when": "31 janvier – 3 février 2027, Doha",
+      "name": "Accepté au Web Summit Qatar"
+    },
+    "wasiyet": {
+      "desc": "Un site pour rédiger son testament"
+    }
+  }
+}

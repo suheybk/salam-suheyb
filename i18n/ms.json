@@ -1,0 +1,423 @@
+{
+  "_meta": {
+    "language": "Bahasa Melayu"
+  },
+  "meta": {
+    "title": "Damlaya Damlaya",
+    "description": "Semua yang dibuat sejak 1998, titis demi titis, dalam 123 saat. Sentuh dan kumpulkan ke dalam tasik."
+  },
+  "opening": {
+    "title": "Damlaya Damlaya",
+    "tagline": "Semua yang saya hasilkan sejak 1998 turun bagai hujan dalam 123 saat. Kumpulkan yang anda sentuh ke dalam tasik.",
+    "start": "Mula",
+    "skip": "Langkau permainan, lihat senarai",
+    "byline": "Suheyb Karaman"
+  },
+  "ui": {
+    "soundOn": "Hidupkan bunyi",
+    "soundOff": "Matikan bunyi",
+    "language": "Bahasa",
+    "close": "Tutup",
+    "loading": "Memuatkan…"
+  },
+  "rain": {
+    "hint": "Sentuh titisan",
+    "lastLine": "Kita akan menulis wasiat dan meninggalkan dunia ini; biarlah titisan ini kekal.",
+    "timeLeft": "Masa berbaki: {n} saat",
+    "hijri": "{y} H",
+    "yearLabel": "Tahun {g}, Hijrah {h}"
+  },
+  "era": {
+    "kokler": "Akar, 1998–2009",
+    "atolye": "Bengkel dan institusi, 2010–2022",
+    "urunler": "Produk, 2022–2026",
+    "saganak": "Hujan lebat 2026",
+    "bulusmalar": "Pertemuan, November 2026 – Februari 2027",
+    "son": "Titisan terakhir"
+  },
+  "transform": {
+    "seconds": "{n} s",
+    "minSec": "{m} min {s} s",
+    "tap": "sentuh",
+    "label": "Al-Baqarah 2:3 — buka ayat"
+  },
+  "verse": {
+    "title": "Surah Al-Baqarah, ayat 3",
+    "translation": "Iaitu orang-orang yang beriman kepada perkara-perkara yang ghaib, dan mendirikan (mengerjakan) sembahyang serta membelanjakan (mendermakan) sebahagian dari rezeki yang Kami berikan kepada mereka.",
+    "ref": "Al-Baqarah 2:3",
+    "source": "Terjemahan: Abdullah Muhammad Basmeih (Tanzil.net)",
+    "arabicSource": "Teks Arab: Projek Tanzil, tanzil.net (tulisan Uthmani)",
+    "continue": "Teruskan"
+  },
+  "lake": {
+    "title": "Tasik",
+    "summary": "Anda menangkap {caught} daripada {total} titisan dalam 123 saat",
+    "summaryList": "Semua titisan: {total}",
+    "hint": "Sentuh titisan untuk membuka kadnya.",
+    "featured": "Pilihan",
+    "caught": "ditangkap",
+    "missed": "terlepas",
+    "continue": "Teruskan"
+  },
+  "card": {
+    "grey": "Yang ini belum berjaya kami lakukan. Mungkin bersama anda.",
+    "open": "Buka pautan",
+    "close": "Tutup",
+    "soon": "Akan datang"
+  },
+  "support": {
+    "title": "Jom ke Doha bersama",
+    "subtitle": "Web Summit Qatar, 31 Januari – 3 Februari 2027",
+    "intro": "Sentuh perkara yang anda ingin bantu; Suheyb akan membalas melalui e-mel. Tiada bayaran diambil di sini.",
+    "flight": "Penerbangan",
+    "hotel": "Hotel",
+    "tour": "Lawatan",
+    "gift": "Hadiah",
+    "selected": "dipilih",
+    "thanks": "Terima kasih",
+    "skip": "Langkau",
+    "continue": "Teruskan"
+  },
+  "form": {
+    "lead": "Supaya kami dapat membalas",
+    "hint": "Salah satu sudah memadai.",
+    "huntNote": "Untuk memburu harta karun kami perlu menghubungi anda; tinggalkan satu maklumat hubungan.",
+    "name": "Nama anda (pilihan)",
+    "city": "Bandar",
+    "phone": "Telefon",
+    "email": "E-mel",
+    "instagram": "Instagram",
+    "instagramPlaceholder": "@namapengguna",
+    "consent": "Saya bersetuju maklumat ini disimpan untuk menghubungi saya.",
+    "privacy": "Notis privasi",
+    "submit": "Hantar",
+    "sending": "Menghantar…",
+    "skip": "Langkau",
+    "errEmpty": "Bandar, telefon, e-mel atau Instagram: isi sekurang-kurangnya satu.",
+    "errEmail": "Alamat e-mel itu nampaknya tidak sah.",
+    "errPhone": "Nombor telefon itu nampaknya tidak sah.",
+    "errInstagram": "Nama pengguna Instagram itu nampaknya tidak sah.",
+    "errConsent": "Tandakan kotak persetujuan untuk menghantar.",
+    "errBot": "Pengesahan belum selesai; tunggu beberapa saat dan cuba lagi.",
+    "errNetwork": "Gagal dihantar. Semak sambungan anda dan cuba lagi.",
+    "errRate": "Terlalu banyak cubaan; tunggu sebentar dan cuba lagi.",
+    "errField": "Satu medan terlalu panjang atau tidak sah; semak dan cuba lagi."
+  },
+  "thanks": {
+    "title": "Terima kasih",
+    "body": "Maklumat anda telah kami terima; Suheyb akan membalas.",
+    "bodyAnon": "Terima kasih kerana bermain.",
+    "share": "Kongsi",
+    "shareText": "Saya menangkap {n} titisan dalam 123 saat.",
+    "copied": "Pautan disalin",
+    "again": "Main lagi",
+    "site": "Ke suheybk.com"
+  },
+  "hunt": {
+    "title": "Seterusnya, ke jalanan: memburu harta karun di Istanbul",
+    "subtitle": "Sekitar Sultanahmet (Hagia Sophia, Bâb-ı Âlî); 20–35 minit",
+    "join": "Saya pun ikut",
+    "noted": "Dicatat, terima kasih",
+    "more": "Lagi",
+    "privateTour": "Lawatan berpemandu peribadi",
+    "bursaTour": "Lawatan sehari ke Bursa dengan bas"
+  },
+  "drops": {
+    "ilk-web-sitesi": {
+      "desc": "1998, ditulis dalam HTML",
+      "name": "Laman web pertama"
+    },
+    "pcb-montaji": {
+      "desc": "Di syarikat komputer semasa sekolah menengah; antara pemasangan PCB terawal di Turki",
+      "name": "Pemasangan PCB"
+    },
+    "pakistan": {
+      "desc": "Perkenalan pertama dengan kurikulum Cambridge IGCSE"
+    },
+    "kanada": {
+      "desc": "Menghantar surat khabar, sekolah menengah kedua",
+      "name": "Kanada"
+    },
+    "universite": {
+      "desc": "",
+      "name": "Universiti"
+    },
+    "rand-telifi": {
+      "desc": "Buku RAND Corporation; hak ciptanya diperoleh pada 2008, tetapi tidak pernah diterbitkan"
+    },
+    "seta-tercumeler": {
+      "desc": "Latihan dan terjemahan buku",
+      "name": "SETA, terjemahan, Genç Siviller"
+    },
+    "atolye": {
+      "desc": "Selepas 2010: terjemahan, kewartawanan, filem, web, acara, permainan, perisian",
+      "name": "Bengkel"
+    },
+    "tabadul": {
+      "desc": "Pertemuan pertukaran bahasa; bermula di Istanbul dan lebih lapan tahun menjadi Tabadul Ankara. Tempat: 7K Coffee, Mekan Kafe"
+    },
+    "sabah-namazi-programlari": {
+      "desc": "Mereka yang bertemu di masjid untuk solat Subuh, yang mendengar Al-Quran sambil berlari selepasnya, yang ke masjid menunggang motosikal, yang ke masjid bersama murid-murid mereka, dan seumpamanya.",
+      "name": "Pertemuan solat Subuh"
+    },
+    "yazilimci-bulusmalari": {
+      "desc": "Pertemuan yang membentuk diri saya, hanya dengan menyertainya",
+      "name": "Pertemuan pembangun perisian"
+    },
+    "dida": {
+      "desc": "Agensi reka bentuk antara disiplin; ditubuhkan secara rasmi pada 2022"
+    },
+    "mdd-studio": {
+      "desc": "Jenama kertas dan alat tulis"
+    },
+    "bidah-innovations": {
+      "desc": "R&D dan perkakasan"
+    },
+    "uluslararasi-goz-vakfi": {
+      "desc": "Naib presiden"
+    },
+    "qurany-kids": {
+      "desc": "Tersedia di App Store dan Google Play"
+    },
+    "hifzband": {
+      "desc": "Peranti hafazan boleh pakai yang memainkan MP3 dan mendengar ulangan anda"
+    },
+    "husnuddua": {
+      "desc": "Permainan doa berasaskan al-Hizb al-A'zam"
+    },
+    "plog-fit": {
+      "desc": "Aplikasi larian sambil mengutip sampah"
+    },
+    "meshweret": {
+      "desc": "Aplikasi untuk kumpulan perniagaan"
+    },
+    "mu-cahede": {
+      "desc": "Aplikasi MMA dan kecergasan"
+    },
+    "laiba": {
+      "desc": "Platform pendidikan bergamifikasi"
+    },
+    "seyf-ul-bahr": {
+      "desc": "Permainan kad strategik"
+    },
+    "ihya": {
+      "desc": "“Dari Rumah ke Dunia”; permainan ibadah harian dalam pelayar"
+    },
+    "sirat": {
+      "desc": "Permainan geocaching Qurani"
+    },
+    "geo-tafakkur": {
+      "desc": ""
+    },
+    "didatasarim-com": {
+      "desc": "Laman agensi; tandan mulberi 3D"
+    },
+    "suheybk-com": {
+      "desc": "Han Bekçisi (penjaga rumah tumpangan); laman peribadi"
+    },
+    "bidahinovations-com": {
+      "desc": "Laman web makmal satira"
+    },
+    "mddstudio-co": {
+      "desc": "Kedai MDD Studio"
+    },
+    "sticker-kulliyati": {
+      "desc": "Siri lebih daripada seribu pelekat",
+      "name": "Koleksi Pelekat"
+    },
+    "boyama-kitabi": {
+      "desc": "Tumbuhan dan Haiwan dalam Al-Quran",
+      "name": "Buku mewarna"
+    },
+    "islamization-of-ai": {
+      "desc": "Sebuah esei"
+    },
+    "gamification-of-islam": {
+      "desc": "Sebuah esei"
+    },
+    "seytanin-tuzaklari": {
+      "desc": "Sebuah buku"
+    },
+    "karavan-koperatifi": {
+      "name": "Koperasi karavan"
+    },
+    "ulus-ogrenci-yurdu": {
+      "name": "Asrama pelajar Ulus"
+    },
+    "aricilik-uygulamasi": {
+      "name": "Aplikasi penternakan lebah"
+    },
+    "sanidar": {
+      "desc": "Permainan tembak orang pertama penembak tepat"
+    },
+    "joper": {
+      "desc": "Permainan operasi khas gendarmeri"
+    },
+    "hur-ma-com": {
+      "desc": "Kedai dalam talian untuk kurma"
+    },
+    "kasap-defteri": {
+      "desc": "Aplikasi MuhasebAI"
+    },
+    "kulliye": {
+      "desc": "Permainan simulasi imam"
+    },
+    "tek-kisilik-ordu": {
+      "desc": "Sebuah projek permainan"
+    },
+    "hayal-perdesi": {
+      "desc": "Projek wayang bayang Karagöz dan Hacivat"
+    },
+    "osmanlica-oku": {
+      "desc": "Pembantu bacaan AI untuk bahasa Turki Uthmaniyah"
+    },
+    "632games-com": {
+      "desc": "Portal permainan mesra keluarga dalam 15 bahasa"
+    },
+    "632-oyun": {
+      "desc": "Aplikasi Google Play"
+    },
+    "sayi-sofrasi": {
+      "desc": "Teka-teki menggabung nombor"
+    },
+    "kina-gecesi": {
+      "desc": "Permainan dandan"
+    },
+    "lezzet-rotasi": {
+      "desc": "7 bandar, 7 hidangan tempatan"
+    },
+    "kule-fethi": {
+      "desc": "Perang menara; Fetih 1453 ialah salah satu modnya"
+    },
+    "golge-ustasi": {
+      "desc": "Permainan menyelinap"
+    },
+    "cini-mahjong": {
+      "desc": "1,000 peringkat"
+    },
+    "talim": {
+      "desc": "Pelajaran untuk darjah 1–12, dalam bahasa Turki; 529 topik"
+    },
+    "balkilavuzu": {
+      "desc": "30 peringkat, dua kamera"
+    },
+    "kuresel-gucler": {
+      "desc": "Teka-teki fizik, 100 peringkat"
+    },
+    "icat-cagi": {
+      "desc": "Permainan strategi merentasi sejarah teknologi"
+    },
+    "hasir-top": {
+      "desc": "Sepak takraw"
+    },
+    "umre-yolu": {
+      "desc": "Larian menempuh tawaf dan saie"
+    },
+    "nohut-pilav-otomati": {
+      "name": "Mesin layan diri nasi kacang kuda"
+    },
+    "mini-veri-merkezi": {
+      "name": "Pusat data mini"
+    },
+    "sonsuzluk-makineleri": {
+      "name": "Mesin infiniti"
+    },
+    "rawda-resort-isitma": {
+      "name": "Pemanasan Rawda Resort"
+    },
+    "kayyo-klonu": {
+      "name": "Klon Kayyo"
+    },
+    "cami-gozluk-kampanyasi": {
+      "name": "Kempen cermin mata di masjid"
+    },
+    "belgesel": {
+      "name": "Dokumentari"
+    },
+    "arapca-sozluk-portali": {
+      "name": "Portal kamus Arab",
+      "desc": "Lügat Portalı, laman web kamus bahasa Arab"
+    },
+    "rc-yaris": {
+      "name": "Lumba RC",
+      "desc": "Sistem lumba RC dengan aplikasi, pelayan dan perisian tegar sendiri"
+    },
+    "turk-askeri": {
+      "desc": "Permainan pelayar, kini sudah dilancarkan"
+    },
+    "kim-lan-senin-patronun": {
+      "desc": "Permainan pelayar, kini sudah dilancarkan"
+    },
+    "adam-man": {
+      "desc": "Prototaip web dan kit Unity"
+    },
+    "akabe": {
+      "desc": "Permainan pelayar dibina dengan Phaser"
+    },
+    "silatman": {
+      "desc": "Permainan web yang dimainkan dalam pelayar"
+    },
+    "okculuk": {
+      "name": "Memanah"
+    },
+    "ptt-oyunu": {
+      "name": "Permainan PTT"
+    },
+    "yaran-yolu": {
+      "desc": "Permainan pelayar dibina dengan Phaser"
+    },
+    "bocek-aksiyon": {
+      "desc": "Permainan yang tersedia di 632games"
+    },
+    "hobi-serisi": {
+      "name": "Siri hobi",
+      "desc": "Siri 28 permainan kecil di 632games"
+    },
+    "hicaz-demiryolu": {
+      "desc": "Permainan yang tersedia di 632games"
+    },
+    "korkusuz-bal-porsugu": {
+      "desc": "30 peringkat, 113 spesies"
+    },
+    "toprak-defteri": {
+      "desc": "Permainan yang tersedia di 632games"
+    },
+    "sudoku-bahcesi": {
+      "desc": "Permainan sudoku yang tersedia di 632games"
+    },
+    "zeydin-gunlugu": {
+      "desc": "Tersedia dalam aplikasi 632 Oyun"
+    },
+    "zaman-kafilesi": {
+      "desc": "Siri kartun 17 episod di bahagian Tonton aplikasi 632 Oyun"
+    },
+    "basically-english": {
+      "desc": "Aplikasi mudah alih, diserahkan pada November 2026"
+    },
+    "gmc-summit": {
+      "desc": "Dewan yang penuh sesak",
+      "when": "2026, Istanbul"
+    },
+    "stk-fuari": {
+      "desc": "Pameran Kesatuan NGO Dunia Islam; filem VR tentang tanah umat yang tidak kelihatan, minyak zaitun dan za'atar dari Palestin",
+      "when": "26–27 November 2026",
+      "name": "Pameran NGO"
+    },
+    "sharq-forum": {
+      "desc": "Mendengar keprihatinan ummah",
+      "when": "28 November 2026"
+    },
+    "muslim-tech": {
+      "desc": "Teknologi dan ummah di meja yang sama",
+      "when": "29 November 2026, MTF"
+    },
+    "web-summit-qatar": {
+      "desc": "Diterima bersama 632games.com dan didatasarim.com",
+      "when": "31 Januari – 3 Februari 2027, Doha",
+      "name": "Diterima ke Web Summit Qatar"
+    },
+    "wasiyet": {
+      "desc": "Laman web untuk menulis wasiat anda"
+    }
+  }
+}
