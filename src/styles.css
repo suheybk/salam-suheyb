@@ -440,6 +440,11 @@ body.transforming .era-card {
   display: none;
 }
 
+body.loupe .era-card.on {
+  opacity: 0.12;
+  transition: opacity 0.3s ease;
+}
+
 .era-card.on {
   opacity: 1;
   letter-spacing: 0.06em;

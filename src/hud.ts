@@ -259,6 +259,7 @@ export function measureDropLabel(text: string): number {
 export function setDropLabel(text: string | null, x: number, y: number, r: number, k: number): void {
   if (!label) return;
   const vis = text ? Math.max(0, Math.min(1, (k - 0.5) / 0.4)) : 0;
+  document.body.classList.toggle('loupe', vis > 0);
   if (!text || vis <= 0) {
     if (!label.hidden) label.hidden = true;
     return;

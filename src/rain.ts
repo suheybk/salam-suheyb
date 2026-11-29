@@ -172,8 +172,9 @@ export class Rain {
       t0: 0,
       fx: 0,
       fy: 0,
-      lx: 0.04 + hash01(d.id) * 0.92,
-      ly: 0.25 + hash01(d.id + '~') * 0.55,
+      // the last drop rests at the centre of the lake, where the camera settles at the end
+      lx: d.type === 'last' ? 0.5 : 0.04 + hash01(d.id) * 0.92,
+      ly: d.type === 'last' ? 0.22 : 0.25 + hash01(d.id + '~') * 0.55,
       prog: 0,
       rate: 1,
       slowUsed: 0,
@@ -476,7 +477,7 @@ export class Rain {
       if (k >= 1) {
         l.s = S.InLake;
         l.t0 = now;
-        this.addRipple(l.lx * this.w, this.ground + l.ly * (this.h - this.ground), 26, l.d.type === 'grey' ? '#a8a8b4' : '#9fd3ff', 'lake');
+        this.addRipple(l.lx * this.w, this.ground + l.ly * (this.h - this.ground), l.d.type === 'last' ? 60 : 26, l.d.type === 'grey' ? '#a8a8b4' : '#9fd3ff', 'lake');
       }
     }
 
