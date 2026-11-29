@@ -402,7 +402,7 @@ class Cinema implements SceneRenderer {
     this.dropGeo.setAttribute('aB', this.aB);
     this.dropGeo.instanceCount = 0;
     this.drops = new ShaderMaterial({
-      uniforms: { tBg: { value: null }, uView: { value: [1, 1] }, uTime: { value: 0 }, uSky: { value: new Color() }, uMoveSec: { value: 0 } },
+      uniforms: { tBg: { value: null }, uView: { value: [1, 1] }, uTime: { value: 0 }, uSky: { value: new Color() }, uMoveSec: { value: 0 }, uTop: { value: -100 } },
       vertexShader: S.dropVert,
       fragmentShader: S.dropFrag,
       transparent: true,
@@ -674,6 +674,7 @@ class Cinema implements SceneRenderer {
     du.tBg.value = this.bgRT.texture;
     du.uView.value = [this.w, this.h];
     du.uTime.value = ambient;
+    du.uTop.value = f.top;
     (du.uSky.value as Color).copy(L.mid).lerp(L.hor, 0.5);
     if (this.dropGeo.instanceCount > 0) {
       r.autoClear = false;

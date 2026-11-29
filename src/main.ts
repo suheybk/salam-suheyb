@@ -50,6 +50,8 @@ const state: AppState = {
   consent: false,
 };
 let screen: ScreenId = 'opening';
+/** where the 2:3 stood when it was tapped: the verse card carries it in from there */
+let carry: DOMRect | null = null;
 
 // ---------- touch / scroll lockdown ----------
 document.addEventListener('gesturestart', (e) => e.preventDefault());
@@ -81,7 +83,8 @@ const rain = new Rain(
       const next = ERAS[i + 1];
       preload(DROPS.filter((d) => (d.era === era.id || d.era === next?.id) && d.type !== 'grey' && d.rain !== false).map((d) => d.id));
       setRainIntensity(RAIN_LEVEL[era.id] ?? 0.3);
-      hud.eraCard(i);
+      // only at the very start of its era (not when a session begins mid-era)
+      hud.eraCard(i, rain.elapsed - era.start);
     },
     onSpawn(d) {
       if (d.type === 'last') hud.lastLine(t('rain.lastLine'), 6800);
@@ -95,13 +98,16 @@ const rain = new Rain(
       narrate(d.id);
       hud.subtitle(dropName(d), SUBTITLE_MS);
     },
-    onCaught(d) {
+    onCaught(d, x, y) {
       state.caught.add(d.id);
       if (d.type === 'last') return deepDrop();
       if (d.type === 'grey') stone();
       else if (d.type === 'big') chime();
       else plink();
       buzz(12);
+      // the reward: the caught name rises in gold from the touch, and the tally counts it
+      hud.setTally([...state.caught].filter((id) => DROPS.find((x) => x.id === id)?.type !== 'last').length);
+      if (d.type !== 'big') hud.catchName(dropName(d), x, y, d.type !== 'grey');
       // a short stage (landscape phone, small window) shows the gathering's name alone
       if (d.type === 'big') hud.subtitle(window.innerHeight < 560 ? dropName(d) : `${dropName(d)} — ${dropDesc(d)}`, SUBTITLE_MS, 'scene');
     },
@@ -127,6 +133,7 @@ const rain = new Rain(
       hud.setPausedNote(on);
       hud.hideMini();
     },
+    onStage: (ground) => hud.setStage(ground),
     labelRadius: (d) => hud.measureDropLabel(dropName(d)),
     focusLabel: (d, x, y, r, k, full) => hud.setDropLabel(d ? dropName(d) : null, x, y, r, k, full),
   },
@@ -186,9 +193,12 @@ function show(id: ScreenId): void {
   switch (id) {
     case 'opening':
       return screens.opening(nav);
-    case 'verse':
+    case 'verse': {
       hud.resetDial();
-      return screens.verse(nav);
+      const from = carry;
+      carry = null;
+      return screens.verse(nav, from);
+    }
     case 'lake':
       return screens.lake(nav, state);
     case 'support':
@@ -281,7 +291,11 @@ onLanguageChange(() => {
 async function boot(): Promise<void> {
   session();
   hud.initHud();
-  hud.onDialActivate(() => show('verse'));
+  hud.setStage(rain.lakeTop);
+  hud.onDialActivate(() => {
+    carry = hud.dialRect();
+    show('verse');
+  });
   await setLanguage(detectLanguage());
   buildTopbar();
   document.body.classList.toggle('reduced', isReduced());

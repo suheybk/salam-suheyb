@@ -7,6 +7,7 @@ import type { Scheduled } from './data';
 import { drawIdleSky, drawSky, parallaxFor, resetSky } from './sky';
 import { RAIN_SECONDS } from './config';
 import type { FrameState, SceneRenderer } from './render';
+import { EMERGE } from './layout';
 
 export class Renderer2D implements SceneRenderer {
   readonly kind = '2d' as const;
@@ -49,12 +50,22 @@ export class Renderer2D implements SceneRenderer {
     this.drawLake(f);
     if (!f.lowFx) this.drawGrain();
 
-    // drops: unfocused first, the magnified one on top
+    // drops: unfocused first, the magnified one on top; nothing above the emergence line (the HUD
+    // band, the era card, the pause note), and a drop fades in as it comes out from under it
     const list = [...f.drops].sort((a, b) => a.mag - b.mag);
+    g.save();
+    if (f.top > 0) {
+      g.beginPath();
+      g.rect(0, f.top + 4, this.w, this.h);
+      g.clip();
+    }
     for (const v of list) {
       const shrink = v.fly ? 1 - 0.55 * (1 - (1 - v.fly) * (1 - v.fly)) : 1;
-      this.drawDrop(v.d, v.x, v.y, v.r * shrink, v.mag, f.now, v.fly > 0);
+      g.globalAlpha = f.top > 0 ? Math.max(0, Math.min(1, (v.y - f.top - 4) / EMERGE)) : 1;
+      if (g.globalAlpha > 0) this.drawDrop(v.d, v.x, v.y, v.r * shrink, v.mag, f.now, v.fly > 0);
     }
+    g.restore();
+    g.globalAlpha = 1;
 
     // ripples
     g.lineWidth = 2;

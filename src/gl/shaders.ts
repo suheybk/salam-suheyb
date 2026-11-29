@@ -372,7 +372,7 @@ void main(){
 }`;
 
 export const dropFrag = /* glsl */ `
-uniform sampler2D tBg; uniform vec2 uView; uniform float uTime; uniform vec3 uSky;
+uniform sampler2D tBg; uniform vec2 uView; uniform float uTime; uniform vec3 uSky; uniform float uTop;
 varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB;
 
 float sdUneven(vec2 p, float r1, float r2, float h){
@@ -397,7 +397,7 @@ float shape(vec2 p, float kind, float mag, float r){
 
 vec3 bg(vec2 pix){ return texture2D(tBg, vec2(pix.x / uView.x, 1.0 - pix.y / uView.y)).rgb; }
 
-void main(){
+void shadeAll(){
   float kind = vA.w; float r = vA.z; float mag = vB.x; float alpha = vB.y; float seed = vB.z; float fly = vB.w;
   vec2 p = vP;
 
@@ -563,6 +563,12 @@ void main(){
     halo = 0.0;
   }
   gl_FragColor = vec4((col * inside + haloC * halo) * alpha, inside * alpha);
+}
+
+void main(){
+  shadeAll();
+  // the reserved band (HUD, era title card, pause note): drops emerge from under it, feathered
+  gl_FragColor *= smoothstep(uTop, uTop + 26.0, vPix.y);
 }`;
 
 // ---------- bloom + final grade ----------

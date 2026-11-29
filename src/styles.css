@@ -177,20 +177,30 @@ body[data-screen='rain'] .lang {
 
 body.in-game .year,
 body.in-game .dial,
-body.in-game .hint,
-body.in-game .subs {
+body.in-game .hint {
   display: block;
 }
 
+body.in-game .subs {
+  display: flex;
+}
+
 body.transforming .year,
-body.transforming .hint {
+body.transforming .hint,
+body.transforming .subs,
+body.transforming .tally,
+body.transforming .pause-note {
   display: none;
 }
 
-/* names still on screen at 0 finish below the grown dial */
-body.transforming .subs {
-  top: auto;
-  bottom: calc(var(--safe-b) + 18%);
+.safe-probe {
+  position: fixed;
+  top: var(--safe-t);
+  right: var(--safe-r);
+  bottom: var(--safe-b);
+  left: var(--safe-l);
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .year {
@@ -289,36 +299,101 @@ body.transforming .subs {
   opacity: 0;
 }
 
+.dial-rim {
+  fill: none;
+  stroke: rgba(176, 131, 50, 0.35);
+  stroke-width: 0.6;
+}
+
+.dial-tick {
+  stroke: rgba(243, 210, 142, 0.55);
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+/* the prompt under 2:3: readable, with a gilt rule above it */
 .dial-tap {
   position: absolute;
   left: 50%;
   top: 100%;
   transform: translateX(-50%);
-  margin-top: 14px;
-  font-size: 18px;
-  color: var(--paper);
+  margin-top: 16px;
+  padding-top: 10px;
+  font-family: var(--display);
+  font-size: 20px;
+  color: #f6e7c4;
   white-space: nowrap;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.1em;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  animation: fade 0.8s ease both;
 }
 
+.dial-tap:empty {
+  display: none;
+}
+
+.dial-tap::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 64px;
+  height: 1px;
+  margin-left: -32px;
+  background: linear-gradient(90deg, rgba(214, 170, 90, 0), #d6aa5a, rgba(214, 170, 90, 0));
+}
+
+/* at 0 the dial rises to the upper middle, clear of the horizon */
 .dial.center {
-  top: calc(50% - 110px);
-  width: 220px;
-  height: 220px;
+  top: calc(36% - 100px);
+  width: 200px;
+  height: 200px;
   pointer-events: auto;
 }
 
 .dial.center .dial-text {
   font-size: 40px;
+  color: #fbf1dc;
+}
+
+.dial.grown .dial-text,
+.dial.ready .dial-text {
+  font-size: 62px;
+  color: #f6dc9c;
 }
 
 .dial.ready {
   cursor: pointer;
 }
 
-.dial.ready .dial-text {
-  font-size: 64px;
-  color: #f6dc9c;
+/* 123 sn → 2 dk 3 sn → 2:3: the digits 2 and 3 stay, everything else opens and closes around them */
+.morph {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+
+.morph .seg {
+  display: inline-block;
+  overflow: hidden;
+  white-space: pre;
+  max-width: 0;
+  opacity: 0;
+  transition:
+    max-width 0.8s cubic-bezier(0.45, 0, 0.2, 1),
+    opacity 0.5s ease;
+}
+
+.morph .seg:not(.num):not(.colon) {
+  font-size: 0.6em;
+  color: #eadfc6;
+}
+
+.morph.s1 .u1,
+.morph.s2 .u2,
+.morph.s3 .u3 {
+  max-width: var(--w, 3em);
+  opacity: 1;
 }
 
 .dial.ready .dial-svg {
@@ -335,17 +410,23 @@ body.transforming .subs {
   }
 }
 
+/* the first seconds' hint: over the water, where the captions will stand */
 .hint {
   position: absolute;
   z-index: 15;
-  left: 0;
-  right: 0;
-  top: 41%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
   text-align: center;
   margin: 0;
-  font-size: 22px;
+  padding: 6px 18px;
+  font-size: var(--cap-size);
+  line-height: 1.3;
   color: var(--paper);
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.8);
+  background: var(--plate);
+  border: 1px solid var(--plate-line);
+  border-radius: 3px;
   opacity: 0;
   transition: opacity 0.5s;
   pointer-events: none;
@@ -355,102 +436,121 @@ body.transforming .subs {
   opacity: 1;
 }
 
+/* captions: solid plates over the water, just under the shoreline; at most two, newest below */
+:root {
+  --cap-size: clamp(18px, calc(0.9vw + 9px), 26px);
+  --plate: rgba(7, 11, 24, 0.9);
+  --plate-line: rgba(176, 131, 50, 0.55);
+}
+
 .subs {
   position: absolute;
   z-index: 15;
   left: 50%;
   transform: translateX(-50%);
-  /* lower third, growing upward from just above the lake */
-  bottom: calc(max(96px, min(170px, 17dvh)) + 14px);
-  width: min(92vw, 560px);
+  width: min(calc(100vw - 32px), 720px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
   pointer-events: none;
   text-align: center;
 }
 
-/* film captions: no boxes, a soft dark band behind each line, calm fade and rise */
 .sub {
   max-width: 100%;
   overflow-wrap: anywhere;
-  line-height: 1.3;
-  margin: 2px auto 0;
-  display: table;
-  padding: 5px 34px;
-  background: linear-gradient(90deg, rgba(4, 8, 18, 0), rgba(4, 8, 18, 0.74) 18%, rgba(4, 8, 18, 0.74) 82%, rgba(4, 8, 18, 0));
+  line-height: 1.28;
+  margin: 0;
+  padding: 4px 18px 5px;
+  max-height: 6em;
+  background: var(--plate);
+  border: 1px solid var(--plate-line);
+  border-radius: 3px;
   color: #fbf4e4;
   font-family: var(--display);
-  font-size: 20px;
-  letter-spacing: 0.015em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 14px rgba(0, 0, 0, 0.6);
-  animation: caption-in 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
-  transition: opacity 0.65s ease, transform 0.65s ease;
+  font-size: var(--cap-size);
+  letter-spacing: 0.01em;
+  animation: caption-in 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  transition:
+    opacity 0.5s ease,
+    max-height 0.6s ease,
+    padding 0.6s ease,
+    margin 0.6s ease;
 }
 
 @keyframes caption-in {
   from {
     opacity: 0;
-    transform: translateY(8px);
-    filter: blur(2px);
+    transform: translateY(-6px);
   }
 }
 
 .sub.out {
   opacity: 0;
-  transform: translateY(-6px);
+  max-height: 0;
+  padding-top: 0;
+  padding-bottom: 0;
+  margin-bottom: -6px;
+  overflow: hidden;
 }
 
-.sub.last,
-.sub.scene {
-  font-size: 21px;
-  color: #fff6e0;
-}
-
-.sub.last {
-  font-style: italic;
-  padding-top: 8px;
-  padding-bottom: 8px;
-}
-
+/* a gathering's name and note: gold on the same plate */
 .sub.scene .sub-text {
-  color: #f6dc9c;
+  color: #f3d28e;
 }
 
-/* era title card: like an opening title — kicker ornament, title, years, Hijri years */
+/* the undone: the same plate, a quieter colour (still well above 4.5:1) and a hollow mark */
+.sub.grey {
+  color: #d3cdbf;
+}
+
+.sub.grey .sub-text::before {
+  content: '';
+  display: inline-block;
+  width: 0.42em;
+  height: 0.42em;
+  margin-inline-end: 0.5em;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+  vertical-align: 0.12em;
+  opacity: 0.8;
+}
+
+/* era title card: kicker ornament, title, years, Hijri years — right under the HUD, ~3 s, once */
 .era-card {
   position: absolute;
   z-index: 14;
   left: 50%;
-  top: calc(var(--safe-t) + 122px);
+  top: calc(var(--safe-t) + 108px);
   transform: translateX(-50%);
   width: min(92vw, 560px);
   display: none;
   flex-direction: column;
   align-items: center;
   gap: 2px;
+  padding: 6px 0 10px;
   text-align: center;
   pointer-events: none;
   opacity: 0;
-  transition: opacity 1.3s ease, letter-spacing 4s ease;
-  letter-spacing: 0.02em;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 24px rgba(4, 8, 18, 0.9);
+  transition: opacity 0.6s ease;
+  letter-spacing: 0.03em;
+  background: radial-gradient(closest-side, rgba(4, 8, 18, 0.55), rgba(4, 8, 18, 0));
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85), 0 0 18px rgba(4, 8, 18, 0.9);
 }
 
-body.in-game .era-card {
+body.in-game .era-card.shown {
   display: flex;
 }
 
-body.transforming .era-card {
-  display: none;
-}
-
-body.loupe .era-card.on {
-  opacity: 0.12;
-  transition: opacity 0.3s ease;
+body.transforming .era-card,
+body.loupe .era-card {
+  display: none !important;
 }
 
 .era-card.on {
   opacity: 1;
-  letter-spacing: 0.06em;
-  transition: opacity 1s ease, letter-spacing 4s ease;
+  transition: opacity 0.45s ease;
 }
 
 .era-kicker {
@@ -518,43 +618,160 @@ body.loupe .era-card.on {
   padding-bottom: 2px;
 }
 
-/* grey names: the same lower third, faint and brief */
-.sub.grey {
-  font-style: italic;
-  font-size: 17px;
-  color: rgba(226, 226, 236, 0.86);
-  background: linear-gradient(90deg, rgba(4, 8, 18, 0), rgba(4, 8, 18, 0.5) 22%, rgba(4, 8, 18, 0.5) 78%, rgba(4, 8, 18, 0));
-}
-
-/* the era card yields whenever captions would reach it */
-.era-card.yield,
-body.loupe .era-card.yield {
-  opacity: 0;
-  transition: none;
-}
-
-/* the last drop's line: a title of its own between the dial and the lower third */
+/* the last drop's line: the one italic in the film; it has the water to itself */
 .last-line {
   position: absolute;
   z-index: 14;
   left: 50%;
-  top: calc(var(--safe-t) + 128px);
   transform: translateX(-50%);
-  width: min(88vw, 560px);
+  width: min(calc(100vw - 32px), 640px);
   margin: 0;
   text-align: center;
   font-family: var(--display);
   font-style: italic;
-  font-size: clamp(21px, 5.6vw, 28px);
-  line-height: 1.35;
-  padding: 10px 30px;
-  background: radial-gradient(closest-side, rgba(4, 8, 18, 0.72), rgba(4, 8, 18, 0.5) 70%, rgba(4, 8, 18, 0));
+  font-size: clamp(19px, calc(1vw + 12px), 28px);
+  line-height: 1.32;
+  padding: 8px 20px 9px;
+  background: var(--plate);
+  border-top: 1px solid var(--plate-line);
+  border-bottom: 1px solid var(--plate-line);
   color: #fff6e0;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.9), 0 0 22px rgba(4, 8, 18, 0.95);
   pointer-events: none;
   opacity: 0;
   display: none;
   transition: opacity 1.4s ease;
+}
+
+/* "paused — release to continue": under the dial, in a band reserved while it shows */
+.pause-note {
+  position: absolute;
+  z-index: 22;
+  left: 50%;
+  top: calc(var(--safe-t) + 110px);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 32px);
+  margin: 0;
+  padding: 7px 18px;
+  border-radius: 3px;
+  background: var(--plate);
+  border: 1px solid var(--plate-line);
+  font-size: 17px;
+  color: var(--paper);
+  pointer-events: none;
+  display: none;
+}
+
+body.in-game .pause-note.on {
+  display: block;
+}
+
+/* the caught tally, beside the dial */
+.tally {
+  position: absolute;
+  z-index: 24;
+  top: calc(var(--safe-t) + 38px);
+  left: calc(50% + 56px);
+  display: none;
+  align-items: center;
+  gap: 4px;
+  height: 32px;
+  padding: 0 10px 0 7px;
+  border-radius: 16px;
+  background: rgba(8, 14, 30, 0.9);
+  border: 1px solid rgba(176, 131, 50, 0.55);
+  color: #f3d28e;
+  font-family: var(--display);
+  font-size: 18px;
+  line-height: 1;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.4s;
+}
+
+body.in-game .tally {
+  display: flex;
+}
+
+.tally.on {
+  opacity: 1;
+}
+
+.tally.bump .tally-ico {
+  animation: bump 0.45s ease-out;
+}
+
+@keyframes bump {
+  40% {
+    transform: scale(1.3);
+  }
+}
+
+.tally-ico {
+  width: 18px;
+  height: 18px;
+  fill: rgba(243, 210, 142, 0.25);
+  stroke: #f3d28e;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.tally-ico .glint {
+  fill: none;
+  stroke-linecap: round;
+}
+
+/* the caught name, rising in gold from the touch */
+.catch-name {
+  position: absolute;
+  z-index: 18;
+  max-width: min(70vw, 360px);
+  padding: 2px 10px;
+  text-align: center;
+  font-family: var(--display);
+  font-size: calc(var(--cap-size) + 1px);
+  font-weight: 600;
+  line-height: 1.2;
+  color: #f6d48c;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.95), 0 0 12px rgba(4, 8, 18, 0.95), 0 0 2px rgba(0, 0, 0, 0.9);
+  pointer-events: none;
+  animation: rise-name 1.45s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+.catch-name.grey {
+  color: #ddd7ca;
+}
+
+.catch-name.still {
+  animation: fade-name 1.4s ease both;
+}
+
+@keyframes rise-name {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+  }
+  18% {
+    opacity: 1;
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-34px) scale(1);
+  }
+}
+
+@keyframes fade-name {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  75% {
+    opacity: 1;
+  }
 }
 
 body.in-game .last-line {
@@ -1515,12 +1732,11 @@ body.letterbox .letterbox-bars span {
   .dial.ready .dial-text {
     font-size: 48px;
   }
-  .era-card,
-  .last-line {
+  .era-card {
     top: calc(var(--safe-t) + 104px);
   }
   .last-line {
-    font-size: 20px;
+    font-size: 18px;
   }
   .era-title {
     font-size: 24px;
@@ -1533,8 +1749,8 @@ body.letterbox .letterbox-bars span {
     display: none;
   }
   .sub {
-    font-size: 18px;
-    padding-top: 3px;
+    font-size: 17px;
+    padding-top: 2px;
     padding-bottom: 3px;
   }
 }
@@ -1564,23 +1780,6 @@ body.letterbox .letterbox-bars span {
 .keep-in-touch .btn {
   flex: 1 1 200px;
   text-align: center;
-}
-
-/* press-and-hold pause note: small and calm, under the dial, dims nothing */
-.hint.paused {
-  left: 50%;
-  right: auto;
-  top: calc(var(--safe-t) + 112px);
-  transform: translateX(-50%);
-  width: max-content;
-  max-width: calc(100vw - 32px);
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(6, 10, 22, 0.72);
-  border: 1px solid rgba(176, 131, 50, 0.5);
-  font-size: 17px;
-  text-shadow: none;
-  transition: opacity 0.2s;
 }
 
 #sky {

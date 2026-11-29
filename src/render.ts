@@ -19,6 +19,8 @@ export interface DropView {
   alpha: number;
   /** 0 while falling; 0..1 progress of the flight into the lake after a catch */
   fly: number;
+  /** the magnified drop is drawn away from its own path (above a finger) */
+  lens?: boolean;
 }
 
 export interface LakeView {
@@ -64,6 +66,12 @@ export interface FrameState {
   w: number;
   h: number;
   ground: number;
+  /**
+   * the emergence line (CSS px): the HUD band, reaching lower while the era card or the pause note
+   * shows. Painters draw nothing of the rain above it (feathered over layout.EMERGE px); the engine
+   * never lets a drop above it be caught. Negative outside the rain.
+   */
+  top: number;
   drops: DropView[];
   lake: LakeView[];
   catches: CatchView[];

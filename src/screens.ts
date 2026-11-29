@@ -61,7 +61,8 @@ export function opening(nav: Nav): void {
 }
 
 // ---------- 5. verse card ----------
-export function verse(nav: Nav): void {
+export function verse(nav: Nav, from: DOMRect | null = null): void {
+  void from;
   const listenBtn = h('button', { class: 'btn small listen', type: 'button' }) as HTMLButtonElement;
   const play = (force: boolean) => {
     void playRecitation(force).then((ok) => {

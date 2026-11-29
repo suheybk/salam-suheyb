@@ -40,6 +40,7 @@
     "seconds": "{n} s",
     "minSec": "{m} min {s} s",
     "tap": "toque",
+    "click": "clique",
     "label": "Al-Baqara 2:3 — abrir o versículo"
   },
   "verse": {
