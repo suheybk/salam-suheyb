@@ -1480,6 +1480,24 @@ body.letterbox .letterbox-bars span {
   .dial.ready .dial-text {
     font-size: 48px;
   }
+  .era-card {
+    top: calc(var(--safe-t) + 104px);
+  }
+  .era-title {
+    font-size: 24px;
+  }
+  .era-years {
+    font-size: 16px;
+  }
+  .era-hijri,
+  .era-kicker {
+    display: none;
+  }
+  .sub {
+    font-size: 18px;
+    padding-top: 3px;
+    padding-bottom: 3px;
+  }
 }
 
 /* thanks: keep-in-touch buttons come first */

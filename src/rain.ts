@@ -442,6 +442,7 @@ export class Rain {
     const id = best ? best.d.id : null;
     if (id !== this.focusId) {
       this.focusId = id;
+      this.renderer.canvas.style.cursor = id && !fp?.touch ? 'pointer' : '';
       if (best && !best.magR) best.magR = this.ev.labelRadius(best.d);
     }
   }

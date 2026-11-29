@@ -1,7 +1,7 @@
 # Damlaya Damlaya
 
 123 saniyelik, tam ekran, dokunmatik öncelikli tek sayfalık web oyunu (salam.suheybk.com).
-Vite + TypeScript + Canvas 2D, çerçeve yok. Tam tarif: `Damlaya Damlaya — Claude Code Brifi.md`.
+Vite + TypeScript + three.js (WebGL2; Canvas 2D yedekli), çerçeve yok. Tam tarif: `Damlaya Damlaya — Claude Code Brifi.md`.
 Sunucu tarafı (Pages Functions, D1, `/admin`) için: `DEPLOY.md`.
 
 ## Komutlar
@@ -19,8 +19,27 @@ Arka uçla birlikte yerelde: `npm run build` → `npx wrangler d1 execute salam-
 → `npx wrangler pages dev dist --port 8788`, ayrı terminalde `npm run dev`. Arka uç yokken oyun yine
 baştan sona oynanır; API çağrıları sessizce düşer (form "gönderilemedi" der, "Geç" ile devam edilir).
 
-Yalnızca `npm run dev` içinde: `?speed=4` (zaman çarpanı) ve `?from=100` (yağmura 100. saniyeden başla).
-Yayın derlemesinde ikisi de yok sayılır; süre her zaman gerçek zamandır.
+Yalnızca `npm run dev` içinde: `?speed=4` (zaman çarpanı), `?from=100` ya da `?t=100` (yağmura 100. saniyeden
+başla), `?gl=0` (2D ressamı zorla), `?gl=force` (yazılım WebGL'ine de izin ver), `?reduced=1` (azaltılmış hareketi
+dene). Yayın derlemesinde hepsi yok sayılır; süre her zaman gerçek zamandır. `npm run preview` derlemeyi
+`public/_headers` içindeki CSP ile sunar, CSP ihlalleri konsolda görünür.
+
+## Görüntü: three.js sineması ve 2D yedeği
+
+- Yağmur motoru (`src/rain.ts`: takvim, saat, dokunma, yakalama, büyüteç) çizimi bir "ressama" bırakır
+  (`src/render.ts`). İki ressam var: `src/gl/` (three.js, WebGL2) ve `src/render2d.ts` (Canvas 2D).
+- three.js açılış ekranı boyandıktan sonra ayrı, tembel bir parça olarak yüklenir; ilk ekran onu indirmez.
+  WebGL2 yoksa, yavaş yazılım sürücüsüyse ya da bağlam kaybolursa oyun kendiliğinden 2D'ye döner.
+- Sahne tamamen kodla üretilir (dosya yok): dönem başına uzak sırt, orta siluet, yakın ön plan; sis, ışık
+  hüzmeleri, yanan pencereler; ışını yansıtan ve halkalanan göl; arkasındaki dünyayı ters gösteren cam damlalar.
+  Dönem görünümleri (renkler, ışık, yağmur yoğunluğu) `src/gl/cinema.ts` içindeki `LOOKS` tablosundadır.
+- Kare süresi uzarsa çözünürlük ve parlama (bloom) kademeli olarak düşer, kısalırsa geri gelir.
+- **Büyüteç:** fare bir damlanın yakınına gelince ya da parmak dokunmadan yakınında durunca damla ağır
+  çekime geçer, büyür ve adı içinde yazar (gerçek metin, her alfabe ve sağdan sola). Saat ve öteki damlalar
+  etkilenmez: yavaşlatılan damla en çok 7 sn ağır çekimde kalır, bırakılınca takvimine yetişene kadar biraz hızlı
+  düşer (asla önüne geçmez), son saniyelerde yağmur bitmeden mutlaka iner. Son damla okunur ama yavaşlamaz.
+  Parmak 350 ms kıpırdamazsa mevcut "basılı tut, durdur" devreye girer; dururken parmağı kaydırmak büyüteci
+  damladan damlaya taşır. Hızlı kaydırmak yine süpürerek yakalar.
 
 ## Neyi nereden değiştiririm
 
