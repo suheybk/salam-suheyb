@@ -511,6 +511,13 @@ body.loupe .era-card.on {
   top: -9999px;
 }
 
+.sub.compact {
+  font-size: 16px;
+  line-height: 1.2;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
 /* grey names: the same lower third, faint and brief */
 .sub.grey {
   font-style: italic;
@@ -523,7 +530,7 @@ body.loupe .era-card.on {
 .era-card.yield,
 body.loupe .era-card.yield {
   opacity: 0;
-  transition: opacity 0.35s ease;
+  transition: none;
 }
 
 /* the last drop's line: a title of its own between the dial and the lower third */

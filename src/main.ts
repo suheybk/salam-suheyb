@@ -102,7 +102,8 @@ const rain = new Rain(
       else if (d.type === 'big') chime();
       else plink();
       buzz(12);
-      if (d.type === 'big') hud.subtitle(`${dropName(d)} — ${dropDesc(d)}`, SUBTITLE_MS, 'scene');
+      // a short stage (landscape phone, small window) shows the gathering's name alone
+      if (d.type === 'big') hud.subtitle(window.innerHeight < 560 ? dropName(d) : `${dropName(d)} — ${dropDesc(d)}`, SUBTITLE_MS, 'scene');
     },
     onLakeItem(d, x) {
       hud.showMini(d, x, rain.lakeTop);

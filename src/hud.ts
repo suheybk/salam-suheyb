@@ -254,8 +254,8 @@ export function measureDropLabel(text: string): number {
   const max = Math.max(64, Math.min(112, window.innerWidth * 0.29));
   let r = 50;
   for (; r < max; r += 4) {
-    measure.style.width = Math.round(r * 1.3) + 'px';
-    if (measure.scrollHeight <= r * 1.12 && measure.scrollWidth <= r * 1.3 + 1) break;
+    measure.style.width = Math.round(r * 1.24) + 'px';
+    if (measure.scrollHeight <= r * 1.06 && measure.scrollWidth <= r * 1.24 + 1) break;
   }
   radiusCache.set(key, r);
   return r;
@@ -281,7 +281,7 @@ export function setDropLabel(text: string | null, x: number, y: number, r: numbe
     label.dir = document.documentElement.dir || 'ltr';
   }
   label.hidden = false;
-  const w = Math.round(full * 1.3);
+  const w = Math.round(full * 1.24);
   const s = Math.max(0.3, Math.min(1, r / Math.max(1, full)));
   label.style.width = w + 'px';
   label.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%) scale(${s.toFixed(3)})`;
@@ -299,17 +299,50 @@ export function lastLine(text: string, ms: number): void {
   for (const el of [...subs.children] as HTMLElement[]) if (!el.classList.contains('out')) retire(el);
   window.clearTimeout(lastTimer);
   lastTimer = window.setTimeout(() => lastEl?.classList.remove('on'), ms);
+  layoutLowerThird();
 }
 
-/** The era card and the caption stack never share space: if captions grow up into the card, the card yields. */
+/**
+ * Lower-third layout. The caption stack never rises into the HUD (dial, year, sound) or the last
+ * drop's line: when space is short the oldest lines leave at once, and a lone caption that is
+ * still too tall turns compact. The era card yields whenever captions would reach it.
+ */
 function layoutLowerThird(): void {
-  if (!eraEl || !eraEl.classList.contains('on')) return;
-  const card = eraEl.getBoundingClientRect();
-  const standing = [...subs.children].filter((c) => !c.classList.contains('out'));
-  if (!standing.length) return;
-  const top = Math.min(...standing.map((c) => c.getBoundingClientRect().top));
-  if (top < card.bottom + 14) eraEl.classList.add('yield');
+  if (!subs || !document.body.classList.contains('in-game')) return;
+  const bottomOf = (el: Element | null) => {
+    if (!el) return 0;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || +cs.opacity < 0.05) return 0;
+    return el.getBoundingClientRect().bottom;
+  };
+  let limit = Math.max(bottomOf(dial), bottomOf($('#year')), bottomOf($('#sound'))) + 8;
+  if (lastEl?.classList.contains('on')) limit = Math.max(limit, lastEl.getBoundingClientRect().bottom + 8);
+  const standing = () => [...subs.children].filter((c) => !c.classList.contains('out')) as HTMLElement[];
+  const topOf = () => Math.min(...[...subs.children].map((c) => c.getBoundingClientRect().top), Infinity);
+  let lines = standing();
+  // retiring lines still take space: on a short stage they leave at once
+  if (topOf() < limit) for (const el of [...subs.children] as HTMLElement[]) if (el.classList.contains('out')) el.remove();
+  while (lines.length > 1 && topOf() < limit) {
+    const old = lines[0];
+    for (const s of subTimers) if (s.line === old) {
+      window.clearTimeout(s.id);
+      subTimers.delete(s);
+    }
+    old.remove();
+    lines = standing();
+  }
+  if (lines.length === 1) lines[0].classList.toggle('compact', topOf() < limit);
+  // the last drop's line has the stage to itself: on a stage too short for both, the name gives way
+  if (lines.length === 1 && lastEl?.classList.contains('on') && topOf() < limit) {
+    for (const s of subTimers) if (s.line === lines[0]) {
+      window.clearTimeout(s.id);
+      subTimers.delete(s);
+    }
+    lines[0].remove();
+  }
+  if (eraEl?.classList.contains('on') && lines.length && topOf() < eraEl.getBoundingClientRect().bottom + 14) eraEl.classList.add('yield');
 }
+window.setInterval(layoutLowerThird, 250);
 // ---------- letterbox for the turn at 0 ----------
 export function letterbox(on: boolean): void {
   document.body.classList.toggle('letterbox', on);

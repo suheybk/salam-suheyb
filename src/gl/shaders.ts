@@ -488,7 +488,7 @@ void main(){
     vec3 c = fly < 0.5 ? vec3(0.45, 0.72, 1.0) : fly < 1.5 ? vec3(1.0, 0.78, 0.4) : fly < 2.5 ? vec3(1.0) : vec3(0.75, 0.76, 0.82);
     float halo = exp(-max(d, 0.0) * 1.6) * (1.0 - inside) * 0.35;
     float body = inside * (0.5 + 0.5 * smoothstep(-1.0, 0.0, -p.y));
-    gl_FragColor = vec4(c * (body * 0.55 + halo) * alpha, body * alpha * 0.25);
+    gl_FragColor = vec4(c * (body * 0.8 + halo * 1.3) * alpha, body * alpha * 0.25);
     return;
   }
 
@@ -536,12 +536,12 @@ void main(){
   // magnified: an inner plate of deep glass carries the name; the rim stays a bright lens
   if (mag > 0.0) {
     float pr = length(p - vec2(0.0, -0.02));
-    float plate = 1.0 - smoothstep(0.84 - 0.02, 0.84 + 0.02, pr);
+    float plate = 1.0 - smoothstep(0.8 - 0.02, 0.8 + 0.02, pr);
     vec3 soft = (bg(vA.xy + vec2(r * 0.3, 0.0)) + bg(vA.xy - vec2(r * 0.3, 0.0)) + bg(vA.xy + vec2(0.0, r * 0.3)) + bg(vA.xy - vec2(0.0, r * 0.3))) * 0.25;
-    vec3 plateC = soft * 0.16 + (gold ? vec3(0.16, 0.1, 0.03) : grey ? vec3(0.07, 0.075, 0.09) : vec3(0.02, 0.05, 0.12));
-    plateC += vec3(0.05, 0.08, 0.14) * smoothstep(0.84, 0.0, pr) * 0.6;
+    vec3 plateC = soft * 0.24 + (gold ? vec3(0.16, 0.1, 0.03) : grey ? vec3(0.07, 0.075, 0.09) : vec3(0.02, 0.05, 0.12));
+    plateC += vec3(0.05, 0.08, 0.14) * smoothstep(0.8, 0.0, pr) * 0.6;
     col = mix(col, plateC, plate * smoothstep(0.15, 0.6, mag));
-    float hair = exp(-sq((pr - 0.86) / 0.016));
+    float hair = exp(-sq((pr - 0.82) / 0.016));
     col += vec3(0.95, 0.76, 0.4) * hair * mag * 0.9;
     spec *= mix(1.0, 0.5, plate * mag);
   }

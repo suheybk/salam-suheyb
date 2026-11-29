@@ -416,16 +416,50 @@ function windowsFor(tops: { x: number; w: number; h: number }[], seed: number, l
  * Manuscript gold line work: a hairline traced along the outline of the nearest silhouettes,
  * as an illuminator would gild the edge of a drawing. Additive, faint, fading with the era.
  */
-function goldLines(shapes: Shape[], g: Globals, era: Era, depth: number, strength = 0.42, minY = -0.4): LineSegments {
+function goldLines(shapes: Shape[], g: Globals, era: Era, depth: number, strength = 0.42, minY = -0.4, outline = false): LineSegments {
   const pts: number[] = [];
-  for (const s of shapes) {
-    const ring = s.extractPoints(10).shape;
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i];
-      const b = ring[(i + 1) % ring.length];
-      // only the drawn edges above the waterline; never the hidden base
-      if (a.y < minY && b.y < minY) continue;
-      pts.push(a.x, a.y, 0, b.x, b.y, 0);
+  if (outline) {
+    for (const s of shapes) {
+      const ring = s.extractPoints(10).shape;
+      for (let i = 0; i < ring.length; i++) {
+        const a = ring[i];
+        const b = ring[(i + 1) % ring.length];
+        // only the drawn edges above the waterline; never the hidden base
+        if (a.y < minY && b.y < minY) continue;
+        pts.push(a.x, a.y, 0, b.x, b.y, 0);
+      }
+    }
+  } else {
+    // the upper envelope of the whole layer: one continuous profile, no inner lines
+    const polys = shapes.map((s) => {
+      const ring = s.extractPoints(10).shape;
+      let x0 = Infinity;
+      let x1 = -Infinity;
+      for (const p of ring) {
+        x0 = Math.min(x0, p.x);
+        x1 = Math.max(x1, p.x);
+      }
+      return { ring, x0, x1 };
+    });
+    const lo = Math.min(...polys.map((p) => p.x0));
+    const hi = Math.max(...polys.map((p) => p.x1));
+    const step = 0.08;
+    let prev: [number, number] | null = null;
+    for (let x = lo; x <= hi; x += step) {
+      let top = -Infinity;
+      for (const p of polys) {
+        if (x < p.x0 || x > p.x1) continue;
+        const r = p.ring;
+        for (let i = 0; i < r.length; i++) {
+          const a = r[i];
+          const b = r[(i + 1) % r.length];
+          if ((a.x <= x && b.x > x) || (b.x <= x && a.x > x)) top = Math.max(top, a.y + ((x - a.x) / (b.x - a.x)) * (b.y - a.y));
+        }
+      }
+      const cur: [number, number] | null = top > minY ? [x, top] : null;
+      // a jump between separate objects is not drawn as a line
+      if (prev && cur && Math.abs(cur[1] - prev[1]) < 1.2) pts.push(prev[0], prev[1], 0, cur[0], cur[1], 0);
+      prev = cur;
     }
   }
   const geo = new BufferGeometry();
@@ -637,7 +671,7 @@ function workshop(g: Globals): Era {
   bars.push(rect(-9.26, 21.5, 0.12, 30), poly([[-10.9, 19.2], [-7.5, 19.2], [-8.4, 21.6], [-10.0, 21.6]]));
   e.group.add(silMesh(bars, g, e, D - 0.5, 0.0, 0.1, new Color('#0a0605')));
   // the window arches are outlined in gold, like an illuminated frame
-  e.group.add(goldLines(opens.map((x) => new Shape(pointedArch(x, 11.5, 1.6, 13.5, 23).getPoints(16))), g, e, D - 0.6, 0.45, -20));
+  e.group.add(goldLines(opens.map((x) => new Shape(pointedArch(x, 11.5, 1.6, 13.5, 23).getPoints(16))), g, e, D - 0.6, 0.45, -20, true));
   e.group.add(
     glowMesh(
       [
@@ -748,8 +782,8 @@ function gatherings(g: Globals): Era {
   e.group.add(silMesh(stage, g, e, D, 0.02, 3, new Color('#0a0508')));
   const banners: Shape[] = [];
   for (const x of [-30, 30]) banners.push(rect(x - 3, 9, 6, 22), poly([[x - 3, 9], [x + 3, 9], [x, 6.5]]));
-  e.group.add(silMesh(banners, g, e, D - 1, 0.0, 0.1, new Color('#4a120c')), goldLines(banners, g, e, D - 1, 0.55, -20));
-  e.group.add(goldLines([poly([[-34, 2.5], [34, 2.5], [34, 2.6], [-34, 2.6]])], g, e, D - 0.5, 0.8, -20));
+  e.group.add(silMesh(banners, g, e, D - 1, 0.0, 0.1, new Color('#4a120c')), goldLines(banners, g, e, D - 1, 0.55, -20, true));
+  e.group.add(goldLines([poly([[-34, 2.5], [34, 2.5], [34, 2.6], [-34, 2.6]])], g, e, D - 0.5, 0.8, -20, true));
   // lanterns in rows and the light on the stage edge
   const lan: GlowSpec[] = [];
   const chains: Shape[] = [];
