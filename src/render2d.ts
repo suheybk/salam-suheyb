@@ -7,7 +7,7 @@ import type { Scheduled } from './data';
 import { drawIdleSky, drawSky, parallaxFor, resetSky } from './sky';
 import { RAIN_SECONDS } from './config';
 import type { FrameState, SceneRenderer } from './render';
-import { EMERGE } from './layout';
+import { eraVeil } from './layout';
 
 export class Renderer2D implements SceneRenderer {
   readonly kind = '2d' as const;
@@ -47,6 +47,15 @@ export class Renderer2D implements SceneRenderer {
     if (f.mode === 'idle') drawIdleSky(g, this.w, this.h, this.ground, par);
     else
       drawSky(g, this.w, this.h, this.ground, Math.min(f.t, RAIN_SECONDS - 0.01), f.now, f.reduced || f.lowFx, { scene: f.scene, sceneAlpha: f.sceneAlpha }, par);
+    // an era change happens under a bank of mist: the scenery swaps while it is fully covered
+    const v = f.mode === 'rain' ? eraVeil(Math.min(f.t, RAIN_SECONDS - 0.01), f.reduced) : 0;
+    if (v > 0) {
+      const mist = g.createLinearGradient(0, 0, 0, this.ground);
+      mist.addColorStop(0, `rgba(120,128,150,${v})`);
+      mist.addColorStop(1, `rgba(170,170,180,${v})`);
+      g.fillStyle = mist;
+      g.fillRect(0, 0, this.w, this.ground + 2);
+    }
     this.drawLake(f);
     if (!f.lowFx) this.drawGrain();
 
@@ -61,7 +70,7 @@ export class Renderer2D implements SceneRenderer {
     }
     for (const v of list) {
       const shrink = v.fly ? 1 - 0.55 * (1 - (1 - v.fly) * (1 - v.fly)) : 1;
-      g.globalAlpha = f.top > 0 ? Math.max(0, Math.min(1, (v.y - f.top - 4) / EMERGE)) : 1;
+      g.globalAlpha = v.alpha;
       if (g.globalAlpha > 0) this.drawDrop(v.d, v.x, v.y, v.r * shrink, v.mag, f.now, v.fly > 0);
     }
     g.restore();

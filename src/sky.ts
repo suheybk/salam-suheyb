@@ -4,7 +4,7 @@
  * lake edge) — that drift at different speeds and shift slightly with the pointer (parallax).
  * Skies cross-fade between eras; big-drop scenes overlay the sky for 2 seconds.
  */
-import { ERAS, ERA_FADE, type EraId } from './config';
+import { ERAS, type EraId } from './config';
 import { prng } from './data';
 
 type Ctx = CanvasRenderingContext2D;
@@ -459,10 +459,9 @@ export function drawSky(g: Ctx, w: number, h: number, ground: number, t: number,
     lastEra = i;
     prune(i);
   }
-  const into = t - ERAS[i].start;
-  const fade = reduced ? 0.6 : ERA_FADE;
-  const a = i > 0 && into < fade ? Math.max(0, Math.min(1, into / fade)) : 1;
-  const prev = a < 1 ? i - 1 : -1;
+  // one era at a time: the change is covered by a mist veil (see layout.eraVeil, drawn by the painter)
+  const a = 1;
+  const prev = -1;
 
   if (prev >= 0) drawLayers(g, prev, 'far', w, h, ground, p.far, 1);
   drawLayers(g, i, 'far', w, h, ground, p.far, a);

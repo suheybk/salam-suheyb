@@ -156,6 +156,19 @@ void main(){
   gl_FragColor = vec4(vC.rgb, a * uOpacity);
 }`;
 
+// a lit room seen through openings in a facade: plaster warmed by a lamp, darker toward the edges
+export const roomFrag = /* glsl */ `
+uniform float uOpacity; uniform vec2 uLamp; uniform vec3 uDark; uniform vec3 uWarm; uniform float uFlicker; uniform sampler2D tNoise;
+varying vec2 vUv;
+void main(){
+  vec2 q = (vUv - uLamp) * vec2(1.4, 1.0);
+  float glow = exp(-dot(q, q) * 5.0);
+  float n = texture2D(tNoise, vUv * vec2(2.2, 1.3)).b;
+  vec3 c = mix(uDark, uWarm, clamp(glow * uFlicker * 1.1 + 0.18, 0.0, 1.0));
+  c *= 0.86 + 0.28 * n;
+  gl_FragColor = vec4(c, uOpacity);
+}`;
+
 // the backdrop inside the proscenium: warm, brightest behind the lectern, a faint lattice
 export const stageFrag = /* glsl */ `
 uniform float uOpacity; uniform float uTime;
@@ -249,6 +262,29 @@ void main(){
 export const screenVert = /* glsl */ `
 varying vec2 vUv;
 void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+
+/**
+ * The era change: a bank of mist rolls in from one side and covers the whole world (the lake
+ * mirrors it), the scenery is swapped while nothing of it shows, and the bank rolls on. At
+ * uV = 1 the cover is complete everywhere (its lowest value is 0.7 > 0.35), so the two eras are
+ * never seen together.
+ */
+export const veilFrag = /* glsl */ `
+uniform sampler2D tNoise; uniform float uV; uniform float uTime; uniform float uSide; uniform float uAspect;
+uniform vec3 uCol; uniform vec3 uLit;
+varying vec2 vUv;
+void main(){
+  if (uV <= 0.0) discard;
+  vec2 p = vec2(vUv.x * uAspect, vUv.y);
+  float drift = uTime * 0.045 * uSide;
+  float n = texture2D(tNoise, p * vec2(0.42, 0.9) + vec2(drift, 0.31)).b * 0.6
+          + texture2D(tNoise, p * vec2(1.1, 2.3) - vec2(drift * 1.7, 0.0)).b * 0.4;
+  float sweep = ((uSide > 0.0 ? vUv.x : 1.0 - vUv.x) - 0.5) * 0.55 * (1.0 - uV);
+  float cover = smoothstep(0.0, 0.35, uV * 1.35 - 0.35 + (n - 0.5) * 0.6 - sweep);
+  // lit from within: brighter where the mist is thin and toward the horizon
+  vec3 c = mix(uCol, uLit, smoothstep(0.35, 0.9, n) * 0.55 + (1.0 - vUv.y) * 0.25);
+  gl_FragColor = vec4(c, cover);
+}`;
 
 /**
  * The lake, composited in screen space: below the shoreline every pixel is ray-cast onto the
@@ -351,20 +387,21 @@ void main(){
 export const dropVert = /* glsl */ `
 attribute vec4 aA; attribute vec4 aB;
 uniform vec2 uView;
-varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB;
+varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB; varying vec2 vQ;
 void main(){
   float r = aA.z; float kind = aA.w;
   vec2 c = aA.xy; vec2 half_ = vec2(r * 3.4);
   vec2 flip = vec2(1.0, -1.0);
-  if (kind > 2.5 && kind < 3.5) { c.y -= r * 0.55; half_ = vec2(r * 5.5); }
+  if (kind > 2.5 && kind < 3.5) { c.y -= r * 0.55; half_ = vec2(r * 6.0); }
   else if (kind < 0.5 || (kind > 1.5 && kind < 4.5)) { c.y -= r * 0.55; half_ = vec2(r * 3.6, r * 3.8); }
   else if (kind < 1.5) { float m = aB.x; c.y -= mix(17.0, r * 0.55, m); half_ = mix(vec2(10.0, 26.0), vec2(r * 3.6, r * 3.8), m); }
   else if (kind < 5.5) { c.y += r * 0.55; half_ = vec2(r * 2.2, r * 2.8); flip = vec2(1.0, 1.0); }
   else if (kind > 9.5 && kind < 14.0) { half_ = vec2(r * 4.0, r * 4.6); }
-  else if (kind > 19.5 && kind < 21.0) { half_ = vec2(r * 2.2, r * 2.2 + 30.0); c.y += 12.0; }
-  else if (kind > 29.5 && kind < 30.5) { c = vec2(aA.x, aA.y * 0.5); half_ = vec2(r, aA.y * 0.5 + 40.0); }
+  else if (kind > 19.5 && kind < 21.0) { half_ = vec2(r * 2.0 + 8.0, r * 2.0 + 26.0); c.y += 10.0; }
+  else if (kind > 29.5 && kind < 30.5) { float top = aB.x; c = vec2(aA.x, (top + aA.y) * 0.5); half_ = vec2(r * 1.8, max(10.0, (aA.y - top) * 0.5 + 24.0)); }
   else if (kind > 30.5 && kind < 31.5) { c = (aA.xy + aB.xy) * 0.5; half_ = abs(aB.xy - aA.xy) * 0.5 + vec2(aA.z * 4.0 + 6.0); }
   else if (kind > 39.5) { half_ = vec2(r * 1.6, r * 0.8); }
+  vQ = position.xy * 2.0;
   vec2 pix = c + position.xy * 2.0 * half_;
   vPix = pix; vA = aA; vB = aB;
   vP = (pix - aA.xy) / max(r, 0.001) * flip;
@@ -373,7 +410,7 @@ void main(){
 
 export const dropFrag = /* glsl */ `
 uniform sampler2D tBg; uniform vec2 uView; uniform float uTime; uniform vec3 uSky; uniform float uTop;
-varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB;
+varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB; varying vec2 vQ;
 
 float sdUneven(vec2 p, float r1, float r2, float h){
   p.x = abs(p.x);
@@ -401,32 +438,36 @@ void shadeAll(){
   float kind = vA.w; float r = vA.z; float mag = vB.x; float alpha = vB.y; float seed = vB.z; float fly = vB.w;
   vec2 p = vP;
 
-  // ---- catch splash: a flash, a widening ring, droplets thrown out and falling ----
+  // ---- catch splash: water, not a gear — two thin rings opening, a soft flash, a few beads falling ----
   if (kind > 19.5 && kind < 21.0) {
     float k = mag;
     vec2 v = vPix - vA.xy;
+    v.y *= 1.0 + 0.25 * k; // the rings flatten a little as they open
     float d = length(v);
-    float rad = r * (0.25 + 1.1 * k);
-    float ring = exp(-sq((d - rad) / (1.2 + 2.0 * k))) * sq(1.0 - k);
-    float flash = exp(-sq(d / (r * 0.6))) * pow(1.0 - k, 4.0) * 1.6;
-    float sp = 0.0;
-    for (int i = 0; i < 9; i++) {
-      float a = float(i) / 9.0 * 6.2832 + seed * 6.2832;
-      vec2 dir = vec2(cos(a), sin(a) * 0.8 - 0.35);
-      vec2 q = dir * r * 1.5 * (1.0 - sq(1.0 - k)) + vec2(0.0, 46.0 * k * k);
-      sp += exp(-dot(v - q, v - q) / 3.2) * (1.0 - k);
+    float w = 0.9 + 1.4 * k;
+    float r1 = r * (0.35 + 1.25 * (1.0 - sq(1.0 - k)));
+    float r2 = r * (0.2 + 0.8 * (1.0 - sq(1.0 - k)));
+    float ring = exp(-sq((d - r1) / w)) * sq(1.0 - k) + 0.55 * exp(-sq((d - r2) / (w * 0.8))) * pow(1.0 - k, 3.0);
+    float flash = exp(-sq(d / (r * 0.45))) * pow(1.0 - k, 5.0) * 1.2;
+    float beads = 0.0;
+    vec2 u = vPix - vA.xy;
+    for (int i = 0; i < 6; i++) {
+      float a = (float(i) + 0.5) / 6.0 * 3.1416 + 3.1416 + (seed - 0.5) * 0.6;
+      vec2 q = vec2(cos(a), sin(a)) * r * 1.15 * k + vec2(0.0, 52.0 * k * k);
+      beads += exp(-dot(u - q, u - q) / 2.6) * (1.0 - k) * 0.7;
     }
-    vec3 c = mix(vec3(0.85, 0.94, 1.0), vec3(1.0, 0.82, 0.46), step(0.5, fly));
-    gl_FragColor = vec4(c * (ring * 0.95 + flash + sp * 1.3) * alpha, 0.0);
+    vec3 c = mix(vec3(0.86, 0.95, 1.0), vec3(1.0, 0.84, 0.5), step(0.5, fly));
+    gl_FragColor = vec4(c * (ring * 0.85 + flash + beads) * alpha, 0.0);
     return;
   }
 
-  // ---- the last drop's beam ----
+  // ---- the last drop's light: a soft column from above, feathered on every side ----
   if (kind > 29.5 && kind < 30.5) {
     float x = (vPix.x - vA.x) / vA.z;
-    float yk = clamp(vPix.y / max(vA.y, 1.0), 0.0, 1.2);
-    float a = exp(-x * x * 5.0) * smoothstep(0.0, 0.6, yk) * smoothstep(1.15, 0.95, yk) * alpha;
-    gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * a * 0.32, 0.0);
+    float top = vB.x;
+    float yk = (vPix.y - top) / max(vA.y - top, 1.0);
+    float a = exp(-x * x * 3.2) * smoothstep(-0.02, 0.55, yk) * (1.0 - smoothstep(0.7, 0.98, yk)) * alpha;
+    gl_FragColor = vec4(vec3(1.0, 0.97, 0.9) * a * 0.26, 0.0);
     return;
   }
 
@@ -505,45 +546,41 @@ void shadeAll(){
   bool feat = kind > 3.5 && kind < 4.5;
   bool blue = kind < 0.5 || feat;
 
-  // a real drop is a tiny lens: the world behind it shows upside down and wider;
-  // magnified, it becomes a loupe: the scene right side up, enlarged, bent at the rim
+  // a drop is a tiny lens: the world behind it shows upside down and wider. Magnified it stays a
+  // lens (clear glass, the scene inverted inside), just a larger one.
   vec2 local = vPix - vA.xy;
   vec2 bend = n.xy * vec2(1.0, -1.0) * r * 0.9;
-  vec3 refrSmall = bg(vA.xy - local * 2.3 - bend);
-  vec3 refrBig = bg(vA.xy + local * 0.55 - bend * 0.6);
-  vec3 refr = mix(refrSmall, refrBig, smoothstep(0.2, 0.8, mag));
+  vec3 refr = bg(vA.xy - local * mix(2.3, 1.35, smoothstep(0.1, 0.9, mag)) - bend * (1.0 - 0.4 * mag));
 
   vec3 tint = vec3(0.72, 0.9, 1.06);
   if (gold) tint = vec3(1.2, 0.94, 0.56);
   if (last) tint = vec3(1.25, 1.22, 1.16);
   if (grey) tint = vec3(0.86, 0.87, 0.93);
-  vec3 col = refr * tint * 1.05 + (gold ? vec3(0.16, 0.09, 0.0) : last ? vec3(0.3) : vec3(0.02, 0.05, 0.1));
-  if (gold) col = col * 0.55 + vec3(0.5, 0.31, 0.08) + vec3(1.0, 0.74, 0.34) * (0.18 + 0.42 * depth) * smoothstep(0.6, -0.8, p.y);
+  tint = mix(tint, vec3(0.92, 0.97, 1.04), 0.6 * mag); // a magnified lens is clearer glass
+  vec3 col = refr * tint * 1.05 + (gold ? vec3(0.16, 0.09, 0.0) : last ? vec3(0.3) : vec3(0.02, 0.05, 0.1)) * (1.0 - 0.6 * mag);
+  if (gold) col = mix(col * 0.55 + vec3(0.5, 0.31, 0.08) + vec3(1.0, 0.74, 0.34) * (0.18 + 0.42 * depth) * smoothstep(0.6, -0.8, p.y), col, 0.55 * mag);
   if (last) col = mix(col, vec3(0.97, 0.97, 1.0), 0.6) + 0.12;
   // luminous water: blue drops carry their own light, brightest low in the belly
-  if (blue) col += vec3(0.22, 0.5, 1.0) * (0.16 + 0.36 * depth) * smoothstep(0.9, -0.9, p.y) * (1.0 - 0.6 * mag);
+  if (blue) col += vec3(0.22, 0.5, 1.0) * (0.16 + 0.36 * depth) * smoothstep(0.9, -0.9, p.y) * (1.0 - 0.75 * mag);
 
   float fres = pow(1.0 - n.z, 2.2);
-  col += mix(uSky * 0.8 + 0.15, vec3(1.0), 0.35 + 0.4 * mag) * fres * (0.55 + 0.5 * mag);
+  col += mix(uSky * 0.8 + 0.15, vec3(1.0), 0.35 + 0.4 * mag) * fres * (0.55 + 0.35 * mag);
   col *= mix(0.45, 1.0, smoothstep(0.0, 0.16, -d)); // dark meniscus outline: legible on a bright sky
   float caus = smoothstep(0.16, 0.0, abs(length(p - vec2(0.0, 0.12)) - 0.7)) * smoothstep(-0.1, -0.6, p.y);
-  col += (gold ? vec3(1.0, 0.8, 0.4) : vec3(0.85, 0.95, 1.0)) * caus * (0.45 + 0.5 * mag);
+  col += (gold ? vec3(1.0, 0.8, 0.4) : vec3(0.85, 0.95, 1.0)) * caus * (0.45 + 0.6 * mag);
   vec2 h1 = p - vec2(-0.36, 0.34); h1 = mat2(0.85, 0.52, -0.52, 0.85) * h1;
   float spec = exp(-(h1.x * h1.x / 0.012 + h1.y * h1.y / 0.05));
   spec += exp(-dot(p - vec2(0.3, -0.42), p - vec2(0.3, -0.42)) / 0.006) * 0.5;
   spec += exp(-dot(p - vec2(-0.05, 1.45), p - vec2(-0.05, 1.45)) / 0.004) * 0.35;
 
-  // magnified: an inner plate of deep glass carries the name; the rim stays a bright lens
   if (mag > 0.0) {
-    float pr = length(p - vec2(0.0, -0.02));
-    float plate = 1.0 - smoothstep(0.8 - 0.02, 0.8 + 0.02, pr);
-    vec3 soft = (bg(vA.xy + vec2(r * 0.3, 0.0)) + bg(vA.xy - vec2(r * 0.3, 0.0)) + bg(vA.xy + vec2(0.0, r * 0.3)) + bg(vA.xy - vec2(0.0, r * 0.3))) * 0.25;
-    vec3 plateC = soft * 0.24 + (gold ? vec3(0.16, 0.1, 0.03) : grey ? vec3(0.07, 0.075, 0.09) : vec3(0.02, 0.05, 0.12));
-    plateC += vec3(0.05, 0.08, 0.14) * smoothstep(0.8, 0.0, pr) * 0.6;
-    col = mix(col, plateC, plate * smoothstep(0.15, 0.6, mag));
-    float hair = exp(-sq((pr - 0.82) / 0.016));
-    col += vec3(0.95, 0.76, 0.4) * hair * mag * 0.9;
-    spec *= mix(1.0, 0.5, plate * mag);
+    // the magnified lens: a bright rim of light along the glass edge, the glass a shade deeper
+    // in the middle so the name set in it reads (a soft falloff, never a disc)
+    float rim = exp(-sq((d + 0.035) / 0.03));
+    col += vec3(1.0, 0.98, 0.92) * rim * 0.55 * mag;
+    float mid = exp(-dot(p - vec2(0.0, 0.02), p - vec2(0.0, 0.02)) * 1.6);
+    col *= 1.0 - 0.42 * mid * smoothstep(0.2, 0.8, mag);
+    spec *= 1.0 - 0.55 * mid * mag; // no glint across the letters
   }
   col += vec3(1.0) * spec * (grey ? 0.6 : 0.95);
 
@@ -553,22 +590,27 @@ void shadeAll(){
   if (gold) { haloC = vec3(1.0, 0.74, 0.32); haloA = 0.75 + 0.15 * pulse; }
   if (last) { haloC = vec3(1.0, 0.98, 0.92); haloA = 1.25; }
   if (grey) { haloC = vec3(0.8, 0.8, 0.88); haloA = 0.05 + 0.2 * mag; }
-  haloA = mix(haloA, max(haloA, 0.55), mag);
+  haloA = mix(haloA, max(haloA, 0.45), mag);
   haloA *= (1.0 - smoothstep(0.0, 0.6, fly));
-  float halo = exp(-max(d, 0.0) * (last ? 1.35 : 1.8)) * (1.0 - inside) * haloA * 0.55;
+  float halo = exp(-max(d, 0.0) * (last ? 1.6 : 1.8)) * (1.0 - inside) * haloA * 0.55;
+  // a hairline of ink just outside the glass: the drop holds its edge on a bright window or sky
+  float ink = exp(-sq(max(d, 0.0) / (1.7 / max(r, 1.0)))) * (1.0 - inside) * (grey && mag < 0.3 ? 0.0 : 0.55) * (1.0 - smoothstep(0.0, 0.6, fly));
   if (grey && mag < 0.3) {
     float tail = smoothstep(0.0, 34.0 / r, p.y);
     col = vec3(0.82, 0.83, 0.9);
     inside *= (1.0 - tail * 0.85) * 0.55;
     halo = 0.0;
   }
-  gl_FragColor = vec4((col * inside + haloC * halo) * alpha, inside * alpha);
+  gl_FragColor = vec4((col * inside + haloC * halo) * alpha, (inside + ink * (1.0 - inside)) * alpha);
 }
 
 void main(){
   shadeAll();
-  // the reserved band (HUD, era title card, pause note): drops emerge from under it, feathered
-  gl_FragColor *= smoothstep(uTop, uTop + 26.0, vPix.y);
+  // nothing of the rain above the reserved band (drops themselves fade in whole, see rain.ts);
+  // and no item ever shows the edge of its quad
+  float edge = (1.0 - smoothstep(0.82, 1.0, abs(vQ.x))) * (1.0 - smoothstep(0.82, 1.0, abs(vQ.y)));
+  if (vA.w > 30.5 && vA.w < 31.5) edge = 1.0;
+  gl_FragColor *= smoothstep(uTop - 2.0, uTop + 3.0, vPix.y) * edge;
 }`;
 
 // ---------- bloom + final grade ----------

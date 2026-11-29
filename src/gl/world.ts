@@ -616,26 +616,37 @@ function ankara(g: Globals): Era {
   return e;
 }
 
-/** The workshop: a dark wall with three pointed-arch windows, a hanging lamp, dust in its beam. */
-function workshop(g: Globals): Era {
-  const e = new Era('urunler');
-  const r = prng(31);
-  e.group.add(silMesh([ridge(-500, 500, 8, -40, (x) => 9 + Math.sin(x * 0.02) * 4 + r() * 2)], g, e, FAR, 0.7, 20));
-  const city = blocks(-260, 260, 33, 3, 16, 3, 9);
-  e.group.add(silMesh(city.shapes, g, e, 260, 0.45, 10));
-  e.group.add(glowMesh(windowsFor(city.tops, 4, 0.32, '#ffb35c', 0.05, 0.55), g, e, 260));
-  const D = 50;
-  const wall = rect(-260, -10, 520, 170);
-  const opens = [-23, 0, 23];
-  for (const x of opens) wall.holes.push(pointedArch(x, 11.5, 1.6, 13.5, 23));
-  const wallMat = new ShaderMaterial({
-    uniforms: {
-      uCol: { value: new Color('#120a08') },
-      uLampCol: { value: new Color('#7a4a1c') },
-      uLamp: { value: [-9.2, 19] },
-      uOpacity: e.opacity,
-      uFlicker: { value: 1 },
-    },
+/** set an explicit draw order (lower draws first) and return the object */
+function at<T extends { renderOrder: number }>(o: T, order: number): T {
+  o.renderOrder = order;
+  return o;
+}
+
+/** a lit room behind a facade: only what the facade's openings leave uncovered is ever seen */
+function room(g: Globals, era: Era, x: number, y: number, size: { w: number; h: number }, depth: number, lamp: [number, number], dark: string, warm: string, flicker: U<number>): Mesh {
+  const m = new Mesh(
+    new PlaneGeometry(size.w, size.h),
+    new ShaderMaterial({
+      uniforms: {
+        uOpacity: era.opacity, uLamp: { value: lamp }, uDark: { value: new Color(dark) }, uWarm: { value: new Color(warm) },
+        uFlicker: flicker, tNoise: g.tNoise,
+      },
+      vertexShader: S.uvVert,
+      fragmentShader: S.roomFrag,
+      transparent: true,
+      depthWrite: false,
+      depthTest: false,
+    }),
+  );
+  m.position.set(x, y, -depth);
+  m.frustumCulled = false;
+  return m;
+}
+
+/** a facade lit from within: the lamp warms the stone around the openings */
+function litWall(shapes: Shape[], era: Era, depth: number, col: string, lampCol: string, lamp: [number, number], flicker: U<number>): Mesh {
+  const mat = new ShaderMaterial({
+    uniforms: { uCol: { value: new Color(col) }, uLampCol: { value: new Color(lampCol) }, uLamp: { value: lamp }, uOpacity: era.opacity, uFlicker: flicker },
     vertexShader: S.silVert,
     fragmentShader: S.wallFrag,
     transparent: true,
@@ -643,49 +654,93 @@ function workshop(g: Globals): Era {
     depthTest: false,
     side: DoubleSide,
   });
-  const lampU = wallMat.uniforms.uFlicker;
-  e.tick.push((t) => (lampU.value = 0.94 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 2.1)));
-  const wm = new Mesh(new ShapeGeometry([wall], 6), wallMat);
-  wm.position.z = -D;
-  wm.renderOrder = 1000 - D;
-  wm.frustumCulled = false;
-  e.group.add(wm);
-  // mullions and a sill inside each window
-  const bars: Shape[] = [];
-  for (const x of opens) bars.push(rect(x - 0.12, 1.6, 0.24, 20.5), rect(x - 5.75, 13.3, 11.5, 0.24), rect(x - 6.4, 1.1, 12.8, 0.6));
-  // shelves with books on the pillars
-  const rb = prng(5);
-  for (const px of [-11.5, 11.5, -34.5, 34.5]) {
-    for (const sy of [4, 8.5]) {
-      bars.push(rect(px - 4.2, sy, 8.4, 0.28));
-      let bx = px - 4;
-      while (bx < px + 3.8) {
-        const bw = 0.35 + rb() * 0.4;
-        const bh = 1.4 + rb() * 1.6;
-        if (rb() > 0.15) bars.push(rb() < 0.12 ? poly([[bx, sy + 0.28], [bx + bw, sy + 0.28], [bx + bw + bh * 0.4, sy + 0.28 + bh * 0.9], [bx + bh * 0.4, sy + 0.28 + bh]]) : rect(bx, sy + 0.28, bw, bh));
-        bx += bw + 0.06;
-      }
+  const m = new Mesh(new ShapeGeometry(shapes, 8), mat);
+  m.position.z = -depth;
+  m.frustumCulled = false;
+  return m;
+}
+
+/** shelves of books between x0 and x1 (some spines crimson, some leaning) */
+function shelves(x0: number, x1: number, ys: number[], seed: number): { wood: Shape[]; crimson: Shape[] } {
+  const rb = prng(seed);
+  const wood: Shape[] = [];
+  const crimson: Shape[] = [];
+  for (const sy of ys) {
+    wood.push(rect(x0, sy, x1 - x0, 0.24));
+    let bx = x0 + 0.15;
+    while (bx < x1 - 0.5) {
+      const bw = 0.26 + rb() * 0.3;
+      const bh = 1.0 + rb() * 1.1;
+      const lean = rb() < 0.1;
+      const s = lean ? poly([[bx, sy + 0.24], [bx + bw, sy + 0.24], [bx + bw + bh * 0.38, sy + 0.24 + bh * 0.9], [bx + bh * 0.38, sy + 0.24 + bh]]) : rect(bx, sy + 0.24, bw, bh);
+      if (rb() > 0.12) (rb() < 0.16 ? crimson : wood).push(s);
+      bx += bw + (lean ? bh * 0.4 : 0.05);
     }
   }
-  // the lamp: chain, shade
-  bars.push(rect(-9.26, 21.5, 0.12, 30), poly([[-10.9, 19.2], [-7.5, 19.2], [-8.4, 21.6], [-10.0, 21.6]]));
-  e.group.add(silMesh(bars, g, e, D - 0.5, 0.0, 0.1, new Color('#0a0605')));
-  // the window arches are outlined in gold, like an illuminated frame
-  e.group.add(goldLines(opens.map((x) => new Shape(pointedArch(x, 11.5, 1.6, 13.5, 23).getPoints(16))), g, e, D - 0.6, 0.45, -20, true));
-  e.group.add(
-    glowMesh(
-      [
-        { x: -9.2, y: 18.9, z: 0.1, size: 3, color: W('#ffd28a') },
-        { x: -9.2, y: 18.6, z: 0.1, size: 14, color: [0.42, 0.25, 0.08] },
-      ],
-      g,
-      e,
-      D - 1,
-    ),
-  );
-  e.group.add(shaft(g, e, -9.2, 19, D - 1.5, 2.6, 15, 24, 0, '#ffcf8a', 0.42, 0.4));
-  e.group.add(motes(g, e, -9.2, 18, D - 3, 10, 18, 90));
-  e.group.add(mist(g, e, 120, 500, 10, -4, 0.5, 0.5));
+  return { wood, crimson };
+}
+
+/**
+ * The workshop, seen across the water at dusk: a stone house with three tall pointed-arch windows
+ * glowing amber; through them the shelves of books and the hanging lamp. Rain falls outside.
+ */
+function workshop(g: Globals): Era {
+  const e = new Era('urunler');
+  const r = prng(31);
+  e.group.add(silMesh([ridge(-500, 500, 8, -40, (x) => 9 + Math.sin(x * 0.02) * 4 + r() * 2)], g, e, FAR, 0.7, 20));
+  const city = blocks(-260, 260, 33, 3, 14, 3, 9, [[-30, 30]]);
+  e.group.add(silMesh(city.shapes, g, e, 260, 0.45, 10));
+  e.group.add(glowMesh(windowsFor(city.tops, 4, 0.32, '#ffb35c', 0.05, 0.55), g, e, 260));
+  // a far minaret and dome behind the house, for the city's shape
+  e.group.add(silMesh([...dome(-34, 0, 6, 2), ...minaret(-44, 22, 1.1), ...minaret(30, 20, 1.0)], g, e, 200, 0.5, 8));
+
+  const D = 84;
+  const O = 1000 - D; // the facade's draw order: the room is drawn under it, the frames over it
+  const flick: U<number> = { value: 1 };
+  e.tick.push((t) => (flick.value = 0.93 + 0.07 * Math.sin(t * 7.3) * Math.sin(t * 2.1)));
+  const opens = [-9.4, 0, 9.4];
+  const win = (x: number) => pointedArch(x, 5.4, 2.4, 12.2, 16.6);
+
+  // inside: plaster warmed by the lamp, the shelves along the back wall, the lamp itself
+  e.group.add(at(room(g, e, 0, 9, { w: 30, h: 20 }, D + 3, [0.5, 0.52], '#2a160a', '#e8a14e', flick), O - 3));
+  const sh = shelves(-14.5, 14.5, [4.4, 8.2], 5);
+  e.group.add(at(silMesh(sh.wood, g, e, D + 2, 0, 0.1, new Color('#1a0d07')), O - 2));
+  e.group.add(at(silMesh(sh.crimson, g, e, D + 2, 0, 0.1, new Color('#5a140c')), O - 1.9));
+  e.group.add(at(silMesh([rect(-0.05, 12.6, 0.1, 8), poly([[-1.3, 11.4], [1.3, 11.4], [0.6, 12.7], [-0.6, 12.7]])], g, e, D + 1.5, 0, 0.1, new Color('#120905')), O - 1.5));
+  e.group.add(at(glowMesh([{ x: 0, y: 11.2, z: 0.1, size: 1.7, color: W('#ffe0a0') }, { x: 0, y: 10.6, z: 0.1, size: 9, color: [0.42, 0.24, 0.07] }], g, e, D + 1.2), O - 1.2));
+  e.group.add(at(motes(g, e, 0, 10, D + 1, 5, 7, 40), O - 1));
+
+  // the house: stone facade with the window openings, a cornice, a hipped roof, a lantern dome
+  const facade = rect(-15, -12, 30, 31);
+  for (const x of opens) facade.holes.push(win(x));
+  const roofs: Shape[] = [
+    rect(-16, 18.4, 32, 0.9),
+    poly([[-17.2, 19.3], [17.2, 19.3], [12.5, 24.2], [-12.5, 24.2]]),
+    rect(9, 22, 1.3, 4.2),
+    ...dome(0, 24.2, 2.6, 1.2),
+  ];
+  e.group.add(at(litWall([facade, ...roofs], e, D, '#1b110c', '#6b3b16', [0, 8], flick), O));
+  // mullions and sills, in front of the glass
+  const bars: Shape[] = [];
+  for (const x of opens) bars.push(rect(x - 0.09, 2.4, 0.18, 14), rect(x - 2.7, 9.2, 5.4, 0.18), rect(x - 3.2, 1.9, 6.4, 0.5));
+  e.group.add(at(silMesh(bars, g, e, D - 0.1, 0, 0.1, new Color('#140b07')), O + 0.1));
+  // window light spilling onto the stone and the rain outside
+  e.group.add(at(glowMesh(opens.map((x) => ({ x, y: 8.5, z: 0.1, size: 9, aspect: 1.3, color: [0.36, 0.2, 0.06] as [number, number, number] })), g, e, D - 0.2), O + 0.2));
+  // gilt line work: window frames, the roof line, the finial
+  e.group.add(at(goldLines(opens.map((x) => new Shape(win(x).getPoints(16))), g, e, D - 0.3, 0.55, -20, true), O + 0.3));
+  e.group.add(at(goldLines([poly([[-17.2, 19.3], [17.2, 19.3], [12.5, 24.2], [-12.5, 24.2]]), ...dome(0, 24.2, 2.6, 1.2)], g, e, D - 0.3, 0.38), O + 0.31));
+  e.group.add(at(glowMesh([{ x: 0, y: 28.9, z: 0.1, size: 1.2, color: W('#f3c77a') }], g, e, D - 0.3), O + 0.32));
+
+  // neighbours: lower houses with a lamp in a window or two
+  const nb = blocks(-46, 46, 37, 5, 11, 5, 9, [[-16.5, 16.5]]);
+  const roofsN: Shape[] = nb.tops.map((b) => poly([[b.x - 0.4, b.h], [b.x + b.w + 0.4, b.h], [b.x + b.w * 0.5, b.h + b.w * 0.32]]));
+  e.group.add(silMesh([...nb.shapes, ...roofsN], g, e, D + 6, 0.16, 6));
+  e.group.add(glowMesh(windowsFor(nb.tops, 12, 0.18, '#ffb35c', 0.05, 0.7), g, e, D + 6));
+  const trees: Shape[] = [];
+  for (const [x, rr] of [[-27, 2.8], [29, 3.1], [-40, 2.4], [42, 2.6]]) trees.push(...canopy(x, rr, x * 3).front);
+  e.group.add(silMesh(trees, g, e, NEAR, 0.05, 3), goldLines(trees, g, e, NEAR, 0.22));
+  e.group.add(...ground(g, e, 31, 0.3));
+  e.group.add(mist(g, e, 160, 700, 16, -5, 0.55, 0.5), mist(g, e, 70, 400, 6, -3, 0.45, 0.2));
   return e;
 }
 
@@ -747,72 +802,73 @@ export interface SceneSet {
  */
 function gatherings(g: Globals): Era {
   const e = new Era('bulusmalar');
-  const D = 118;
-  // the back wall with the proscenium opening
-  const wall = rect(-260, -14, 520, 140);
-  wall.holes.push(pointedArch(0, 46, 2.5, 26, 40));
-  e.group.add(silMesh([wall], g, e, D + 2, 0.05, 4, new Color('#0d0710')));
-  // inside the arch: the backdrop, warm
-  const back = new Mesh(
-    new PlaneGeometry(60, 48),
-    new ShaderMaterial({
-      uniforms: { uOpacity: e.opacity, uTime: g.uTime },
-      vertexShader: S.uvVert,
-      fragmentShader: S.stageFrag,
-      transparent: true,
-      depthWrite: false,
-      depthTest: false,
-    }),
-  );
-  back.position.set(0, 22, -(D + 4));
-  back.renderOrder = 1000 - D - 4;
-  back.frustumCulled = false;
-  e.group.add(back);
-  // the eight-pointed star on the backdrop, in gold
+  const r = prng(61);
+  e.group.add(silMesh([ridge(-420, 420, 8, -40, (x) => 8 + Math.sin(x * 0.018) * 4 + r() * 1.5)], g, e, FAR, 0.62, 18));
+  const far = blocks(-300, 300, 63, 2, 9, 3, 8, [[-30, 30]]);
+  e.group.add(silMesh(far.shapes, g, e, 240, 0.4, 8));
+  e.group.add(glowMesh(windowsFor(far.tops, 9, 0.16, '#e8b062', 0.05, 0.6), g, e, 240));
+
+  const D = 86;
+  const O = 1000 - D;
+  const flick: U<number> = { value: 1 };
+  e.tick.push((t) => (flick.value = 0.95 + 0.05 * Math.sin(t * 5.1) * Math.sin(t * 1.7)));
+  const bays = [-14, -7, 0, 7, 14];
+  const arch = (x: number) => pointedArch(x, 5.4, 1.6, 9.6, 13.4);
+
+  // inside: the warm hall, the stage with the speaker, the star on the back wall, lanterns, the audience
+  e.group.add(at(room(g, e, 0, 8, { w: 36, h: 16 }, D + 4, [0.5, 0.42], '#1c0c10', '#d9934a', flick), O - 4));
   const star: Shape[] = [];
-  for (const rot of [0, Math.PI / 4]) {
-    const s = 6.2;
-    star.push(poly([0, 1, 2, 3].map((i) => [Math.cos(rot + (i * Math.PI) / 2 + Math.PI / 4) * s, 22 + Math.sin(rot + (i * Math.PI) / 2 + Math.PI / 4) * s])));
-  }
-  e.group.add(silMesh(star, g, e, D + 3, 0.0, 0.1, new Color('#7a5520')));
-  // stage, lectern, speaker, two flower stands; banners
-  const stage: Shape[] = [rect(-34, -14, 68, 16.5), rect(-2.2, 2.5, 4.4, 5.2), poly([[-2.6, 7.7], [2.6, 7.7], [2.2, 8.3], [-2.2, 8.3]])];
-  stage.push(ellipse(0.2, 11.2, 0.95, 1.1), poly([[-1.6, 7.7], [1.9, 7.7], [1.7, 10], [0.9, 10.4], [-0.6, 10.4], [-1.4, 10]]));
-  for (const x of [-14, 14]) stage.push(rect(x - 0.5, 2.5, 1, 3.6), rect(x - 2.6, 6.1, 5.2, 0.5));
-  e.group.add(silMesh(stage, g, e, D, 0.02, 3, new Color('#0a0508')));
-  const banners: Shape[] = [];
-  for (const x of [-30, 30]) banners.push(rect(x - 3, 9, 6, 22), poly([[x - 3, 9], [x + 3, 9], [x, 6.5]]));
-  e.group.add(silMesh(banners, g, e, D - 1, 0.0, 0.1, new Color('#4a120c')), goldLines(banners, g, e, D - 1, 0.55, -20, true));
-  e.group.add(goldLines([poly([[-34, 2.5], [34, 2.5], [34, 2.6], [-34, 2.6]])], g, e, D - 0.5, 0.8, -20, true));
-  // lanterns in rows and the light on the stage edge
+  for (const rot of [0, Math.PI / 4]) star.push(poly([0, 1, 2, 3].map((i) => [Math.cos(rot + (i * Math.PI) / 2 + Math.PI / 4) * 1.9, 9.6 + Math.sin(rot + (i * Math.PI) / 2 + Math.PI / 4) * 1.9])));
+  e.group.add(at(silMesh(star, g, e, D + 3.5, 0, 0.1, new Color('#a77a2c')), O - 3.5));
+  const stage: Shape[] = [rect(-11, 1.6, 22, 1.4), rect(-0.8, 3, 1.6, 2.2), poly([[-1.1, 5.2], [1.1, 5.2], [0.9, 5.5], [-0.9, 5.5]])];
+  stage.push(ellipse(0.1, 7, 0.42, 0.5), poly([[-0.75, 5.2], [0.85, 5.2], [0.75, 6.3], [0.4, 6.5], [-0.3, 6.5], [-0.65, 6.3]]));
+  e.group.add(at(silMesh(stage, g, e, D + 3, 0, 0.1, new Color('#0c0608')), O - 3));
   const lan: GlowSpec[] = [];
   const chains: Shape[] = [];
-  for (let row = 0; row < 2; row++)
-    for (let x = -80 + row * 8; x <= 80; x += 16) {
-      const y = 34 + row * 6 - Math.abs(x) * 0.04;
-      chains.push(rect(x - 0.06, y + 0.8, 0.12, 30));
-      lan.push({ x, y, z: 0.1, size: 1.1, color: W('#ffd99a'), flicker: (x + 100) / 200 }, { x, y, z: 0.1, size: 7, color: [0.32, 0.2, 0.07] });
-    }
-  for (let x = -32; x <= 32; x += 4) lan.push({ x, y: 2.7, z: 0.1, size: 1.4, color: [0.55, 0.38, 0.14] });
-  lan.push({ x: 0, y: 10, z: 0.12, size: 16, color: [0.3, 0.22, 0.1] });
-  e.group.add(silMesh(chains, g, e, D - 6, 0.0, 0.1, new Color('#06030a')));
-  e.group.add(glowMesh(lan, g, e, D - 6));
-  // spotlights converging on the lectern
-  const spots: Mesh[] = [];
-  const angles = [-0.62, -0.4, 0.4, 0.62];
-  [-40, -22, 22, 40].forEach((x, i) => {
-    const s = shaft(g, e, x, 44, D - 3, 1.2, 9, 46, angles[i], '#ffe2ad', 0.2, x * 0.01 + 0.5);
-    spots.push(s);
-    e.group.add(s);
-  });
-  e.tick.push((t) => spots.forEach((s, i) => (s.rotation.z = angles[i] + Math.sin(t * 0.35 + i * 1.9) * 0.06)));
-  // the audience: three rows, the nearest gilded
-  e.group.add(silMesh(heads(-120, 120, 31, 0.3, 1.5), g, e, 84, 0.12, 1.5));
-  e.group.add(silMesh(heads(-90, 90, 17, -0.2, 1.75), g, e, 64, 0.05, 1.2));
-  const front = heads(-60, 60, 19, -1.0, 2.1);
-  e.group.add(silMesh(front, g, e, 51, 0.0, 1.0), goldLines(front, g, e, 51, 0.32));
+  for (const x of bays) {
+    chains.push(rect(x - 0.04, 11.4, 0.08, 4));
+    lan.push({ x, y: 11.2, z: 0.1, size: 0.8, color: W('#ffdca0'), flicker: (x + 20) / 40 }, { x, y: 11.1, z: 0.1, size: 4.2, color: [0.34, 0.2, 0.07] });
+  }
+  lan.push({ x: 0, y: 5.5, z: 0.12, size: 9, color: [0.3, 0.2, 0.08] });
+  e.group.add(at(silMesh(chains, g, e, D + 2, 0, 0.1, new Color('#0a0406')), O - 2));
+  e.group.add(at(glowMesh(lan, g, e, D + 2), O - 1.9));
+  e.group.add(at(silMesh(heads(-19, 19, 31, 1.2, 0.95), g, e, D + 1, 0, 0.1, new Color('#09050a')), O - 1));
+
+  // the pavilion: an open arcade of five pointed arches on a stone platform, a cornice, eaves, a dome
+  const arcadeWall = rect(-17.5, -12, 35, 28.6);
+  for (const x of bays) arcadeWall.holes.push(arch(x));
+  const top: Shape[] = [
+    rect(-18.6, 16.2, 37.2, 1.1),
+    poly([[-20.5, 17.3], [20.5, 17.3], [18.2, 18.6], [-18.2, 18.6]]),
+    ...dome(0, 18.6, 7.2, 1.6),
+    ...dome(-13.5, 18.6, 2.6, 1),
+    ...dome(13.5, 18.6, 2.6, 1),
+  ];
+  e.group.add(at(litWall([arcadeWall, ...top, rect(-19.5, -12, 39, 13.6)], e, D, '#130a10', '#5a2a14', [0, 7], flick), O));
+  // crimson banners at the ends, edged in gold
+  const banners: Shape[] = [];
+  for (const x of [-10.5, 10.5]) banners.push(poly([[x - 0.72, 15.9], [x + 0.72, 15.9], [x + 0.72, 9.4], [x, 8.6], [x - 0.72, 9.4]]));
+  e.group.add(at(silMesh(banners, g, e, D - 0.2, 0, 0.1, new Color('#5c150d')), O + 0.2), at(goldLines(banners, g, e, D - 0.25, 0.6, -20, true), O + 0.25));
+  // gilt: arch outlines, the cornice line, the dome and its crescent finial
+  e.group.add(at(goldLines(bays.map((x) => new Shape(arch(x).getPoints(16))), g, e, D - 0.3, 0.5, -20, true), O + 0.3));
+  e.group.add(at(goldLines([poly([[-20.5, 17.3], [20.5, 17.3], [18.2, 18.6], [-18.2, 18.6]]), ...dome(0, 18.6, 7.2, 1.6)], g, e, D - 0.3, 0.42), O + 0.31));
+  // lantern strings along the eaves and the warm light the arches throw out into the rain
+  const out: GlowSpec[] = [];
+  for (let x = -20; x <= 20.01; x += 2) out.push({ x, y: 17 - Math.cos((x / 20) * Math.PI * 2.5) * 0.3, z: 0.1, size: 0.5, color: W('#ffd790'), flicker: (x + 20) / 40 });
+  out.push({ x: 0, y: 28.8, z: 0.1, size: 1.2, color: W('#f3c77a') });
+  for (const x of bays) out.push({ x, y: 6.5, z: 0.1, size: 8, aspect: 1.4, color: [0.3, 0.16, 0.06] });
+  e.group.add(at(glowMesh(out, g, e, D - 0.4), O + 0.4));
+
+  // the near bank: lamp posts by the water, reeds
+  const near: Shape[] = [...reeds(-40, 40, 9, 60, 2.4)];
+  const lamps: GlowSpec[] = [];
+  for (const x of [-22, -9, 8, 21, 36, -36]) {
+    near.push(rect(x - 0.1, -2, 0.2, 6.4), rect(x - 0.8, 4.3, 1, 0.14));
+    lamps.push({ x: x - 0.65, y: 4.15, z: 0.1, size: 0.8, color: W('#ffd79a') }, { x: x - 0.65, y: 4.1, z: 0.1, size: 6, color: [0.42, 0.26, 0.1] });
+  }
+  e.group.add(silMesh(near, g, e, NEAR, 0.03, 2), goldLines(near, g, e, NEAR, 0.18), glowMesh(lamps, g, e, NEAR));
   e.group.add(...ground(g, e, 17, 0.2));
-  e.group.add(mist(g, e, 100, 500, 18, -4, 0.55, 0.4));
+  e.group.add(mist(g, e, 150, 700, 14, -5, 0.5, 0.4), mist(g, e, 64, 400, 6, -3, 0.4, 0.7));
   return e;
 }
 

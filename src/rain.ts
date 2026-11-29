@@ -256,10 +256,13 @@ export class Rain {
     return base * (d.isFeatured ? FEATURED_SCALE : 1) * k;
   }
 
-  /** 0..1: how much of the drop's body shows under the emergence line (what may be touched) */
+  /**
+   * 0..1: a drop fades in as a whole once its tip has come out from under the emergence line
+   * (never a cut shape); it is drawn with this alpha and may only be touched from 0.5 on.
+   */
   private shown(l: Live): number {
-    const r = this.radius(l);
-    return clamp((l.y - this.top - EMERGE * 0.5) / Math.max(6, r * 1.2), 0, 1);
+    const tip = l.d.type === 'grey' && l.mag < 0.5 ? 34 : this.radius(l) * 2.1 + 4;
+    return clamp((l.y - tip - this.top) / EMERGE, 0, 1);
   }
 
   /** drawn body radius right now (swells while magnified) */
@@ -505,7 +508,7 @@ export class Rain {
     const ins = safeInsets();
     const minX = ins.l + LENS_MARGIN + R;
     const maxX = this.w - ins.r - LENS_MARGIN - R;
-    const minY = this.top + EMERGE + R * 2.1; // the tip of the drop stays under the line
+    const minY = this.top + EMERGE + R * 2.1 + 8; // the whole lens, tip included, stays under the line
     const maxY = this.ground - R * 0.8;
     if (!fp || !fp.touch) return { x: clamp(l.bx, minX, maxX), y: clamp(Math.max(l.by, minY), minY, Math.max(minY, maxY)) };
     const lift = clamp(R + 60, 110, 140);
@@ -597,7 +600,7 @@ export class Rain {
     for (const l of this.live) {
       if ((l.s === S.Flying || l.s === S.InLake) && l.caughtAt && now - l.caughtAt < 3)
         catches.push({ d: l.d, fx: l.fx, fy: l.fy, lx: l.lx, ly: l.ly, at: l.caughtAt, landed: l.landedAt });
-      if (l.s === S.Falling) drops.push({ d: l.d, x: l.x, y: l.y, r: this.radius(l), mag: l.mag, alpha: 1, fly: 0, lens: l.mag > 0 && (Math.abs(l.x - l.bx) > 2 || Math.abs(l.y - l.by) > 2) });
+      if (l.s === S.Falling) drops.push({ d: l.d, x: l.x, y: l.y, r: this.radius(l), mag: l.mag, alpha: this.mode === 'rain' ? this.shown(l) : 1, fly: 0, lens: l.mag > 0 && (Math.abs(l.x - l.bx) > 2 || Math.abs(l.y - l.by) > 2) });
       else if (l.s === S.Flying) {
         const k = Math.min(1, (now - l.t0) / (reduced ? 0.25 : 0.55));
         const e = 1 - (1 - k) * (1 - k);

@@ -46,9 +46,10 @@ import {
   WebGLRenderer,
   WebGLRenderTarget,
 } from 'three';
-import { ERAS, ERA_FADE, RAIN_SECONDS } from '../config';
+import { ERAS, RAIN_SECONDS } from '../config';
 import { prng } from '../data';
 import { eraAt } from '../sky';
+import { eraVeil } from '../layout';
 import type { FrameState, SceneRenderer } from '../render';
 import * as S from './shaders';
 import { buildEras, buildScenes, type Era, type Globals, type SceneSet } from './world';
@@ -219,6 +220,7 @@ class Cinema implements SceneRenderer {
   private sky: ShaderMaterial;
   private stars: ShaderMaterial;
   private clouds: ShaderMaterial;
+  private veil: ShaderMaterial;
   private comp: ShaderMaterial;
   private streak: ShaderMaterial;
   private streakGeo: InstancedBufferGeometry;
@@ -343,6 +345,23 @@ class Cinema implements SceneRenderer {
       this.world.add(grp);
     }
     this.bgScene.add(this.world);
+
+    // the mist bank that covers an era change (screen space, drawn last into the world pass)
+    this.veil = new ShaderMaterial({
+      uniforms: {
+        tNoise: g.tNoise, uV: { value: 0 }, uTime: { value: 0 }, uSide: { value: 1 }, uAspect: { value: 1 },
+        uCol: { value: new Color() }, uLit: { value: new Color() },
+      },
+      vertexShader: S.screenVert,
+      fragmentShader: S.veilFrag,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+    });
+    const veil = new Mesh(new PlaneGeometry(2, 2), this.veil);
+    veil.frustumCulled = false;
+    veil.renderOrder = 100000;
+    this.bgScene.add(veil);
 
     // rain streaks in depth
     const NSTREAK = 1800;
@@ -551,24 +570,47 @@ class Cinema implements SceneRenderer {
     const ambient = reduced ? 0 : f.now;
     this.g.uTime.value = ambient;
 
-    // ---- which eras are on screen ----
+    // ---- which era is on screen: exactly one. A change happens under a bank of mist ----
     const tt = Math.min(t, RAIN_SECONDS - 0.001);
     const i = f.mode === 'rain' ? eraAt(tt) : ERAS.length - 1;
-    const into = tt - ERAS[i].start;
-    const fadeLen = reduced ? 0.6 : ERA_FADE;
-    const a = f.mode === 'rain' && i > 0 && into < fadeLen ? ease(into / fadeLen) : 1;
-    const prev = a < 1 ? i - 1 : -1;
+    const half = reduced ? 0.45 : 1.25;
+    // the light (sky colours, water, rain) moves across the whole veil window; scenery swaps at once
+    let la = 1;
+    let lp = -1;
+    let lc = i;
+    if (f.mode === 'rain') {
+      for (let k = 1; k < ERAS.length; k++) {
+        const b = ERAS[k].start;
+        if (Math.abs(tt - b) < half) {
+          lp = k - 1;
+          lc = k;
+          la = ease((tt - (b - half)) / (2 * half));
+        }
+      }
+    }
+    // gathering scene (two seconds after a big catch): it replaces the era's scenery, under a puff of mist
+    const sa = f.scene ? f.sceneAlpha : 0;
+    const sceneOn = sa > 0.5;
     this.eras.forEach((e, k) => {
-      const w = k === i ? a : k === prev ? 1 - a : 0;
-      e.opacity.value = w;
-      e.group.visible = w > 0.001;
-      if (e.group.visible) for (const fn of e.tick) fn(ambient);
+      const on = k === i && !sceneOn;
+      e.opacity.value = on ? 1 : 0;
+      e.group.visible = on;
+      if (on) for (const fn of e.tick) fn(ambient);
     });
     if (i !== this.lastEraIdx) {
       this.lastEraIdx = i;
       this.nextFlash = f.now + 4;
     }
-    const L = this.blend(prev >= 0 ? LOOKS[ERAS[prev].id] : null, LOOKS[ERAS[i].id], a);
+    const L = this.blend(lp >= 0 ? LOOKS[ERAS[lp].id] : null, LOOKS[ERAS[lc].id], la);
+    const eraV = f.mode === 'rain' ? eraVeil(tt, reduced) : 0;
+    const sceneV = sa > 0 && sa < 1 ? Math.min(1, Math.max(0, 1.6 - Math.abs(sa * 2 - 1) * 2.2)) : 0;
+    const vu = this.veil.uniforms;
+    vu.uV.value = Math.max(eraV, sceneV);
+    vu.uTime.value = f.now;
+    vu.uAspect.value = this.w / this.h;
+    vu.uSide.value = lc % 2 ? 1 : -1;
+    (vu.uCol.value as Color).copy(L.fog).lerp(L.mistCol, 0.5).lerp(L.hor, 0.25);
+    (vu.uLit.value as Color).copy(L.hor).lerp(L.cloudLit, 0.35);
 
     // ---- the end: rain gone, the camera settles on the lake, stars come out ----
     const endK = f.mode === 'after' && f.endAt ? ease((f.now - f.endAt) / (reduced ? 0.01 : 4.5)) : 0;
@@ -592,10 +634,9 @@ class Cinema implements SceneRenderer {
       this.world.position.set(base + Math.sin(f.now * 0.03) * 1.5 + f.pointerX * 0.6, 0, f.mode === 'after' ? RAIN_SECONDS * 0.03 : 0);
     }
 
-    // ---- gathering scene (two seconds after a big catch) ----
-    const sa = f.scene ? f.sceneAlpha : 0;
-    this.scenes.opacity.value = sa;
-    for (const [id, grp] of this.scenes.groups) grp.visible = sa > 0 && id === f.scene;
+    // ---- gathering scene: shown whole while it is on, never blended over the era ----
+    this.scenes.opacity.value = sceneOn ? 1 : 0;
+    for (const [id, grp] of this.scenes.groups) grp.visible = sceneOn && id === f.scene;
 
     // ---- lightning in the downpour: soft, never more than one flash every few seconds ----
     const stormW = this.eras[3].opacity.value;
@@ -769,7 +810,8 @@ class Cinema implements SceneRenderer {
 
   private fillRipples(f: FrameState, pitch: number, tanH: number, groundD: number): void {
     let n = 0;
-    if (f.mode !== 'rain' && !f.reduced) {
+    // only the opening screen has them: once the rain has ended, nothing falls any more
+    if (f.mode === 'idle' && !f.reduced) {
       if (f.now > this.nextAmbient && this.ambient.length < 2) {
         const k = (f.now * 0.6180339) % 1;
         this.ambient.push({
@@ -892,7 +934,7 @@ class Cinema implements SceneRenderer {
       push(rp.x, rp.y, rp.r * 1.25, 20, k, 1, (rp.x * 0.013) % 1, rp.r >= 40 ? 1 : 0);
     }
     // the beam over the last drop
-    for (const v of f.drops) if (v.d.type === 'last' && !v.fly) push(v.x, v.y, 46, 30, 0, 0.9, 0, 0);
+    for (const v of f.drops) if (v.d.type === 'last' && !v.fly) push(v.x, v.y, 38, 30, Math.max(0, f.top), 0.9 * v.alpha, 0, 0);
     // ambient drops, then falling and flying drops; the magnified one last so it sits on top
     for (const a of this.ambient) {
       const k = (f.now - a.t0) / a.fall;
