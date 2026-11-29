@@ -30,6 +30,18 @@ export interface LakeView {
   born: number;
 }
 
+/** a catch in the last few seconds: where it was touched, where it lands, and when */
+export interface CatchView {
+  d: Scheduled;
+  fx: number;
+  fy: number;
+  lx: number;
+  ly: number;
+  /** wall seconds of the catch and of the landing (0 while still flying) */
+  at: number;
+  landed: number;
+}
+
 export type RippleKind = 'air' | 'lake' | 'miss';
 
 export interface RippleView {
@@ -54,6 +66,7 @@ export interface FrameState {
   ground: number;
   drops: DropView[];
   lake: LakeView[];
+  catches: CatchView[];
   ripples: RippleView[];
   scene: string | null;
   sceneAlpha: number;

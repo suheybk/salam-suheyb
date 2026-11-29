@@ -39,11 +39,11 @@ export function initHud(): void {
   const app = $('#app');
   eraEl = h('div', { class: 'era-card', 'aria-hidden': 'true' });
   label = h('div', { class: 'loupe-name', 'aria-hidden': 'true', hidden: true });
-  ghosts = h('div', { class: 'ghosts', 'aria-hidden': 'true' });
+  lastEl = h('p', { class: 'last-line', 'aria-live': 'polite' });
   const bars = h('div', { class: 'letterbox-bars', 'aria-hidden': 'true' }, h('span', { class: 'lb-top' }), h('span', { class: 'lb-bottom' }));
   app.insertBefore(bars, $('.topbar'));
   app.insertBefore(eraEl, subs);
-  app.insertBefore(ghosts, subs);
+  app.insertBefore(lastEl, subs);
   app.insertBefore(label, subs);
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') hideMini();
@@ -128,6 +128,7 @@ function pump(): void {
 function showCaption(text: string, ms: number, cls: string): void {
   const line = h('p', { class: `sub ${cls}`.trim() }, h('span', { class: 'sub-text' }, text));
   subs.append(line);
+  queueMicrotask(layoutLowerThird);
   const standing = [...subs.children].filter((c) => !c.classList.contains('out')) as HTMLElement[];
   for (let i = 0; i < standing.length - MAX_LINES; i++) retire(standing[i]);
   while (subs.children.length > MAX_LINES + 2) subs.firstElementChild?.remove();
@@ -195,7 +196,8 @@ export function clearSubtitles(): void {
   pending.length = 0;
   window.clearTimeout(pumpTimer);
   subs.replaceChildren();
-  ghosts?.replaceChildren();
+  lastEl?.classList.remove('on');
+  window.clearTimeout(lastTimer);
   window.clearTimeout(eraTimer);
   eraEl?.classList.remove('on');
 }
@@ -223,9 +225,10 @@ export function eraCard(index: number): void {
     ...(years ? [h('span', { class: 'era-years' }, ltr(years))] : []),
     h('span', { class: 'era-hijri' }, hijri),
   );
-  eraEl.classList.remove('on');
+  eraEl.classList.remove('on', 'yield');
   void eraEl.offsetWidth; // restart the transition
   eraEl.classList.add('on');
+  layoutLowerThird();
   window.clearTimeout(eraTimer);
   eraTimer = window.setTimeout(() => eraEl?.classList.remove('on'), index === 0 ? 4200 : 3600);
 }
@@ -244,21 +247,27 @@ export function measureDropLabel(text: string): number {
   if (!measure) {
     measure = h('div', { class: 'loupe-name measure', 'aria-hidden': 'true' });
     document.body.append(measure);
+    // measure whole words: the drop grows until no word has to break
+    measure.style.overflowWrap = 'normal';
   }
   measure.textContent = text;
-  const max = Math.max(64, Math.min(104, window.innerWidth * 0.27));
+  const max = Math.max(64, Math.min(112, window.innerWidth * 0.29));
   let r = 50;
   for (; r < max; r += 4) {
-    measure.style.width = Math.round(r * 1.5) + 'px';
-    if (measure.scrollHeight <= r * 1.32 && measure.scrollWidth <= r * 1.5 + 1) break;
+    measure.style.width = Math.round(r * 1.3) + 'px';
+    if (measure.scrollHeight <= r * 1.12 && measure.scrollWidth <= r * 1.3 + 1) break;
   }
   radiusCache.set(key, r);
   return r;
 }
 
-export function setDropLabel(text: string | null, x: number, y: number, r: number, k: number): void {
+/**
+ * The name rides inside the swelling drop from the first moment: laid out at the drop's full size
+ * and scaled with it, so it is never a grown drop without a name.
+ */
+export function setDropLabel(text: string | null, x: number, y: number, r: number, k: number, full = r): void {
   if (!label) return;
-  const vis = text ? Math.max(0, Math.min(1, (k - 0.5) / 0.4)) : 0;
+  const vis = text ? Math.max(0, Math.min(1, (k - 0.04) / 0.2)) : 0;
   document.body.classList.toggle('loupe', vis > 0);
   if (!text || vis <= 0) {
     if (!label.hidden) label.hidden = true;
@@ -272,24 +281,35 @@ export function setDropLabel(text: string | null, x: number, y: number, r: numbe
     label.dir = document.documentElement.dir || 'ltr';
   }
   label.hidden = false;
-  const w = Math.round(r * 1.5);
+  const w = Math.round(full * 1.3);
+  const s = Math.max(0.3, Math.min(1, r / Math.max(1, full)));
   label.style.width = w + 'px';
-  label.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%)`;
+  label.style.transform = `translate(${(x - w / 2).toFixed(1)}px, ${y.toFixed(1)}px) translateY(-50%) scale(${s.toFixed(3)})`;
   label.style.opacity = vis.toFixed(3);
 }
-
-// ---------- grey names: a faint flicker where they pass ----------
-let ghosts: HTMLElement | null = null;
-export function ghost(text: string, x: number, y: number): void {
-  if (!ghosts) return;
-  const el = h('span', { class: 'ghost' }, text);
-  el.style.left = x + 'px';
-  el.style.top = y + 'px';
-  ghosts.append(el);
-  window.setTimeout(() => el.classList.add('out'), 650);
-  window.setTimeout(() => el.remove(), 1200);
+// ---------- the last drop's line: a title of its own, above the lower third ----------
+let lastEl: HTMLElement | null = null;
+let lastTimer = 0;
+export function lastLine(text: string, ms: number): void {
+  if (!lastEl) return;
+  lastEl.textContent = text;
+  lastEl.classList.add('on');
+  eraEl?.classList.remove('on');
+  // names already standing in the lower third bow out, so the line has the stage to itself
+  for (const el of [...subs.children] as HTMLElement[]) if (!el.classList.contains('out')) retire(el);
+  window.clearTimeout(lastTimer);
+  lastTimer = window.setTimeout(() => lastEl?.classList.remove('on'), ms);
 }
 
+/** The era card and the caption stack never share space: if captions grow up into the card, the card yields. */
+function layoutLowerThird(): void {
+  if (!eraEl || !eraEl.classList.contains('on')) return;
+  const card = eraEl.getBoundingClientRect();
+  const standing = [...subs.children].filter((c) => !c.classList.contains('out'));
+  if (!standing.length) return;
+  const top = Math.min(...standing.map((c) => c.getBoundingClientRect().top));
+  if (top < card.bottom + 14) eraEl.classList.add('yield');
+}
 // ---------- letterbox for the turn at 0 ----------
 export function letterbox(on: boolean): void {
   document.body.classList.toggle('letterbox', on);

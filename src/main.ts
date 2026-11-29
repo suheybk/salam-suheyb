@@ -84,11 +84,12 @@ const rain = new Rain(
       hud.eraCard(i);
     },
     onSpawn(d) {
-      if (d.type === 'last') hud.subtitle(t('rain.lastLine'), 6800, 'last');
+      if (d.type === 'last') hud.lastLine(t('rain.lastLine'), 6800);
     },
-    onMissed(d, x, y) {
+    onMissed(d) {
       if (d.type === 'grey') {
-        hud.ghost(dropName(d), Math.max(70, Math.min(window.innerWidth - 70, x)), y - 14);
+        // the undone pass quietly: a faint, short caption in the same lower third
+        hud.subtitle(dropName(d), 1900, 'grey');
         return;
       }
       narrate(d.id);
@@ -126,7 +127,7 @@ const rain = new Rain(
       hud.hideMini();
     },
     labelRadius: (d) => hud.measureDropLabel(dropName(d)),
-    focusLabel: (d, x, y, r, k) => hud.setDropLabel(d ? dropName(d) : null, x, y, r, k),
+    focusLabel: (d, x, y, r, k, full) => hud.setDropLabel(d ? dropName(d) : null, x, y, r, k, full),
   },
   speed,
 );

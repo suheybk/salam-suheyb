@@ -91,7 +91,7 @@ const LOOKS: Record<string, Look> = {
     lightDir: [-0.2, 0.04, -1], lightCol: '#ffc888', spec: 1.1, gold: 0.75, wave: 0.55,
   },
   atolye: {
-    zen: '#14305a', mid: '#41659a', hor: '#a7bacb', sunDir: [0.5, 0.26, -1], sunCol: '#fff0d2', sunGlow: 0.42, sunDisk: 0.5, haze: 0.25,
+    zen: '#14305a', mid: '#41659a', hor: '#a7bacb', sunDir: [0.5, 0.26, -1], sunCol: '#ffeccc', sunGlow: 0.26, sunDisk: 0.3, haze: 0.12,
     moon: 0, stars: 0, cloud: 0.52, cloudCol: '#647d9e', cloudLit: '#f6f1e8', mistCol: '#8ea2b8', mist: 0.4,
     sil: '#121c33', fog: '#6f88a6', rim: '#fff2d8', streak: '#e2ebf4', rain: 0.3, deep: '#12304e',
     lightDir: [0.5, 0.26, -1], lightCol: '#fff4dc', spec: 0.8, gold: 0.5, wave: 0.7,
@@ -109,9 +109,9 @@ const LOOKS: Record<string, Look> = {
     lightDir: [0.12, 0.05, -1], lightCol: '#ffbf6a', spec: 0.7, gold: 0.35, wave: 1.0,
   },
   bulusmalar: {
-    zen: '#0d0720', mid: '#2a163c', hor: '#6e3c5a', sunDir: [0, 0.08, -1], sunCol: '#ffbf78', sunGlow: 0.22, sunDisk: 0, haze: 0.5,
-    moon: 0, stars: 0.22, cloud: 0.2, cloudCol: '#1e1030', cloudLit: '#6a3a60', mistCol: '#4a2a50', mist: 0.55,
-    sil: '#07040c', fog: '#3a2240', rim: '#ffcf8a', streak: '#f2d6a8', rain: 0.38, deep: '#0e0a18',
+    zen: '#08061a', mid: '#1a1230', hor: '#3e2634', sunDir: [0, 0.08, -1], sunCol: '#ffbf78', sunGlow: 0.12, sunDisk: 0, haze: 0.3,
+    moon: 0, stars: 0.22, cloud: 0.15, cloudCol: '#160d24', cloudLit: '#5a3a40', mistCol: '#3a2630', mist: 0.45,
+    sil: '#06040a', fog: '#2a1c28', rim: '#ffcf8a', streak: '#f2d6a8', rain: 0.38, deep: '#0e0a18',
     lightDir: [0, 0.1, -1], lightCol: '#ffd690', spec: 0.9, gold: 0.95, wave: 0.5,
   },
   son: {
@@ -757,21 +757,44 @@ class Cinema implements SceneRenderer {
     return [d.x * dist, dz * dist];
   }
 
-  /** on the quiet screens a single drop now and then rings the still lake */
-  private ambient: { x: number; z: number; t0: number }[] = [];
+  /**
+   * The quiet screens (the opening, and after the game) are not still: now and then a single
+   * luminous drop falls into the lake and rings it. Purely decorative, never interactive.
+   */
+  private ambient: { x: number; land: number; t0: number; fall: number; r: number; seed: number }[] = [];
+  private ambientRings: { x: number; z: number; t0: number }[] = [];
+  private ambientLands: { x: number; y: number; t0: number }[] = [];
   private nextAmbient = 0;
 
   private fillRipples(f: FrameState, pitch: number, tanH: number, groundD: number): void {
     let n = 0;
     if (f.mode !== 'rain' && !f.reduced) {
-      if (f.now > this.nextAmbient) {
+      if (f.now > this.nextAmbient && this.ambient.length < 2) {
         const k = (f.now * 0.6180339) % 1;
-        const p = this.toWater(this.w * (0.15 + 0.7 * k), groundD + (this.h - groundD) * (0.15 + 0.5 * ((k * 7.31) % 1)), pitch, tanH);
-        if (p) this.ambient.push({ x: p[0], z: p[1], t0: f.now });
-        this.nextAmbient = f.now + 2.6 + 2.4 * ((k * 3.7) % 1);
+        this.ambient.push({
+          x: this.w * (0.12 + 0.76 * k),
+          land: groundD + (this.h - groundD) * (0.18 + 0.4 * ((k * 7.31) % 1)),
+          t0: f.now,
+          fall: 3.2 + ((k * 3.3) % 1) * 1.4,
+          r: 7 + ((k * 5.1) % 1) * 3,
+          seed: k,
+        });
+        this.nextAmbient = f.now + 2.2 + 2.6 * ((k * 3.7) % 1);
       }
-      this.ambient = this.ambient.filter((a) => f.now - a.t0 < 2.6);
-      for (const a of this.ambient) if (n < 4) this.rip[n++].set(a.x, a.z, f.now - a.t0, 0.7);
+      this.ambient = this.ambient.filter((a) => {
+        if (f.now - a.t0 < a.fall) return true;
+        const p = this.toWater(a.x, a.land, pitch, tanH);
+        if (p) this.ambientRings.push({ x: p[0], z: p[1], t0: f.now });
+        this.ambientLands.push({ x: a.x, y: a.land, t0: f.now });
+        return false;
+      });
+      this.ambientRings = this.ambientRings.filter((a) => f.now - a.t0 < 2.6);
+      this.ambientLands = this.ambientLands.filter((a) => f.now - a.t0 < 1.6);
+      for (const a of this.ambientRings) if (n < 4) this.rip[n++].set(a.x, a.z, f.now - a.t0, 1);
+    } else {
+      this.ambient.length = 0;
+      this.ambientRings.length = 0;
+      this.ambientLands.length = 0;
     }
     for (let k = f.ripples.length - 1; k >= 0 && n < 12; k--) {
       const rp = f.ripples[k];
@@ -781,7 +804,7 @@ class Cinema implements SceneRenderer {
       const y = rp.kind === 'miss' ? groundD + 3 : rp.y + (groundD - f.ground) * (1 - (rp.y - f.ground) / Math.max(1, this.h - f.ground));
       const p = this.toWater(rp.x, Math.max(y, groundD + 2), pitch, tanH);
       if (!p) continue;
-      this.rip[n++].set(p[0], p[1], age, rp.kind === 'miss' ? 0.6 : rp.r >= 40 ? 1.4 : 1);
+      this.rip[n++].set(p[0], p[1], age, rp.kind === 'miss' ? 0.6 : rp.r >= 40 ? 2 : 1.6);
     }
     for (; n < 12; n++) this.rip[n].set(0, 0, 0, 0);
   }
@@ -790,10 +813,10 @@ class Cinema implements SceneRenderer {
     const A = this.aA.array as Float32Array;
     const B = this.aB.array as Float32Array;
     let n = 0;
-    const push = (x: number, y: number, r: number, kind: number, b0: number, alpha: number, seed: number, fly: number) => {
+    const push = (x: number, y: number, r: number, kind: number, b0: number, alpha: number, seed: number, w: number) => {
       if (n >= MAX_ITEMS) return;
       A.set([x, y, r, kind], n * 4);
-      B.set([b0, alpha, seed, fly], n * 4);
+      B.set([b0, alpha, seed, w], n * 4);
       n++;
     };
     const seedOf = (id: string) => {
@@ -801,29 +824,79 @@ class Cinema implements SceneRenderer {
       for (let i = 0; i < id.length; i++) s = (s * 31 + id.charCodeAt(i)) % 1000;
       return s / 1000;
     };
-    // gems resting on the lake (perspective: nearer = larger)
+    const colourIndex = (t: string) => (t === 'big' ? 1 : t === 'last' ? 2 : t === 'grey' ? 3 : 0);
     const lakeH = this.h - groundD;
+    const slotY = (ly: number) => groundD + ly * lakeH;
+
+    // a catch, as a moment: glow on the water where it lands, then the thread of light down to it
+    for (const c of f.catches) {
+      const tx = c.lx * this.w;
+      const ty = slotY(c.ly);
+      const gold = c.d.type === 'big' || c.d.type === 'last' ? 1 : 0;
+      if (c.landed) {
+        const k = (f.now - c.landed) / 1.8;
+        if (k < 1) push(tx, ty, 46 + 34 * ease(k), 40, k, 1, 0, colourIndex(c.d.type));
+      }
+      const age = f.now - c.at;
+      const tail = c.landed ? 1 - Math.min(1, (f.now - c.landed) / 1.4) : 1;
+      if (age < 3 && tail > 0 && !f.reduced) {
+        // the trail runs from the touch to where the drop is now (or to the lake once it landed)
+        const fk = c.landed ? 1 : Math.min(1, age / 0.55);
+        const e = 1 - (1 - fk) * (1 - fk);
+        const hx = c.fx + (tx - c.fx) * e;
+        const hy = c.fy + (ty - c.fy) * e - Math.sin(fk * Math.PI) * 30;
+        A.set([c.fx, c.fy, gold ? 2.2 : 1.6, 31], n * 4);
+        B.set([hx, hy, 0.75 * tail, gold], n * 4);
+        if (n < MAX_ITEMS) n++;
+      }
+    }
+    // decorative drops landing on the quiet screens
+    for (const a of this.ambientLands) {
+      const k = (f.now - a.t0) / 1.6;
+      push(a.x, a.y, 40 + 30 * ease(k), 40, k, 0.8, 0, 0);
+    }
+    // gems resting on the lake (perspective: nearer = larger), flaring as they land
     for (const l of f.lake) {
       const x = l.lx * this.w;
-      const y = groundD + l.ly * lakeH;
+      const y = slotY(l.ly);
       const depthK = 0.65 + 0.7 * l.ly + endK * 0.4;
       const t = l.d.type;
       const kind = t === 'grey' ? 11 : t === 'big' ? 12 : t === 'last' ? 13 : 10;
-      const base = t === 'big' || t === 'last' ? 7.5 : t === 'grey' ? 5.5 : 5;
+      const base = t === 'big' || t === 'last' ? 7.5 : t === 'grey' ? 5.5 : 5.5;
       const bob = f.reduced ? 0 : Math.sin(f.now * 1.1 + l.lx * 20) * 0.8;
-      const grow = ease((f.now - l.born) / 0.5);
-      push(x, y + bob, base * depthK * (0.6 + 0.4 * grow), kind, 0, 1, seedOf(l.d.id), 0);
+      const age = f.now - l.born;
+      const grow = ease(age / 0.5);
+      push(x, y + bob, base * depthK * (0.6 + 0.4 * grow), kind, f.reduced ? 9 : age, 1, seedOf(l.d.id), 0);
     }
-    // catch rings in the air
+    // falling drops mirrored faintly in the lake when they come close to it
+    for (const v of f.drops) {
+      if (v.fly) continue;
+      const above = groundD - v.y;
+      if (above < 0 || above > lakeH * 0.9) continue;
+      const my = groundD + above * 0.92 + 4;
+      const a = (1 - above / (lakeH * 0.9)) * 0.9;
+      push(v.x, my, v.r * 0.9, 5, 0, a, seedOf(v.d.id), colourIndex(v.d.type));
+    }
+    for (const a of this.ambient) {
+      const k = (f.now - a.t0) / a.fall;
+      const y = -30 + (a.land + 30) * k;
+      const above = groundD - y;
+      if (above > 0 && above < lakeH * 0.9) push(a.x, groundD + above * 0.92 + 4, a.r * 0.9, 5, 0, (1 - above / (lakeH * 0.9)) * 0.7, a.seed, 0);
+    }
+    // catch splashes in the air
     for (const rp of f.ripples) {
       if (rp.kind !== 'air') continue;
-      const k = (f.now - rp.t0) / 0.9;
+      const k = (f.now - rp.t0) / (f.reduced ? 0.6 : 1.4);
       if (k < 0 || k >= 1) continue;
       push(rp.x, rp.y, rp.r * 1.25, 20, k, 1, (rp.x * 0.013) % 1, rp.r >= 40 ? 1 : 0);
     }
     // the beam over the last drop
     for (const v of f.drops) if (v.d.type === 'last' && !v.fly) push(v.x, v.y, 46, 30, 0, 0.9, 0, 0);
-    // falling and flying drops; the magnified one last so it sits on top
+    // ambient drops, then falling and flying drops; the magnified one last so it sits on top
+    for (const a of this.ambient) {
+      const k = (f.now - a.t0) / a.fall;
+      push(a.x, -30 + (a.land + 30) * k, a.r, 0, 0, Math.min(1, (1 - k) * 6) * 0.9, a.seed, 0);
+    }
     const list = [...f.drops].sort((p, q) => p.mag - q.mag);
     for (const v of list) {
       const t = v.d.type;
@@ -836,7 +909,6 @@ class Cinema implements SceneRenderer {
     this.dropGeo.instanceCount = n;
   }
 }
-
 /** Build the cinema, or return null when WebGL2 is unavailable (the 2D painter stays). */
 export function createCinema(place: HTMLCanvasElement, onLost: () => void): SceneRenderer | null {
   const canvas = document.createElement('canvas');

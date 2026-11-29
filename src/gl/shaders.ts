@@ -118,6 +118,19 @@ void main(){
   gl_FragColor = vec4(c, uOpacity);
 }`;
 
+// ---------- gold hairlines on the nearest silhouettes ----------
+export const lineVert = /* glsl */ `
+varying float vY;
+void main(){ vY = position.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+export const lineFrag = /* glsl */ `
+uniform vec3 uCol; uniform float uA; uniform float uOpacity; uniform float uFlash;
+varying float vY;
+void main(){
+  float a = uA * uOpacity * smoothstep(-0.4, 0.6, vY) * (1.0 + uFlash * 1.5);
+  gl_FragColor = vec4(uCol, a);
+}`;
+
 // ---------- glowing points: windows, lamps, clock face, screens ----------
 export const glowVert = /* glsl */ `
 attribute vec4 aP; attribute vec4 aC; attribute vec2 aS;
@@ -141,6 +154,19 @@ void main(){
   if (vK < 0.5) { float r = length(vQ); a = exp(-r * r * 3.2); }              // soft glow
   else { vec2 q = abs(vQ); a = (1.0 - smoothstep(0.55, 0.95, q.x)) * (1.0 - smoothstep(0.55, 0.95, q.y)); } // lit pane
   gl_FragColor = vec4(vC.rgb, a * uOpacity);
+}`;
+
+// the backdrop inside the proscenium: warm, brightest behind the lectern, a faint lattice
+export const stageFrag = /* glsl */ `
+uniform float uOpacity; uniform float uTime;
+varying vec2 vUv;
+void main(){
+  vec2 q = vUv - vec2(0.5, 0.28);
+  float glow = exp(-dot(q * vec2(1.6, 2.2), q * vec2(1.6, 2.2)) * 5.0);
+  vec2 l = abs(fract(vUv * vec2(18.0, 15.0)) - 0.5);
+  float lattice = smoothstep(0.47, 0.5, max(l.x, l.y)) * 0.25;
+  vec3 c = mix(vec3(0.09, 0.04, 0.05), vec3(0.42, 0.24, 0.09), glow) + vec3(0.2, 0.13, 0.05) * lattice * glow;
+  gl_FragColor = vec4(c, uOpacity);
 }`;
 
 // ---------- light shafts (volumetric-feeling, additive) ----------
@@ -302,7 +328,7 @@ void main(){
   vec3 R = reflect(dir, n);
   float sdot = max(dot(R, uLightDir), 0.0);
   col += uLightCol * (pow(sdot, 900.0) * 2.4 + pow(sdot, 120.0) * 0.35) * uSpec;
-  col += uLightCol * crest * 0.25;
+  col += mix(uLightCol, vec3(0.9, 0.95, 1.0), 0.5) * crest * 0.6;
   col += vec3(0.5, 0.56, 0.78) * uFlash * 0.25 * fres;
 
   float px = (yt - uShore) * uRes.y;
@@ -313,33 +339,41 @@ void main(){
 }`;
 
 /**
- * Drops, lake gems and catch rings: one instanced quad per item, positioned in CSS pixels.
+ * Drops, lake gems, catch effects: one instanced quad per item, positioned in CSS pixels.
  * kind: 0 blue, 1 grey streak, 2 gathering (gold), 3 last (white), 4 featured blue,
- *       10 lake gem blue, 11 lake stone, 12 lake gem gold, 13 lake gem white,
- *       20 catch ring, 30 light beam of the last drop.
- * aB: x mag (or ring age), y alpha, z seed, w fly (0 falling, >0 flying into the lake).
+ *       5 a falling drop's reflection in the lake (aB.w: 0 blue, 1 gold, 2 white, 3 grey),
+ *       10 lake gem blue, 11 lake stone, 12 lake gem gold, 13 lake gem white (aB.x: age in s),
+ *       20 catch splash (aB.x: 0..1, aB.w: gold), 30 the last drop's beam,
+ *       31 catch trail (aA.xy start, aA.z width, aB.xy end, aB.z alpha, aB.w gold),
+ *       40 glow on the water where a catch lands (aB.x: 0..1, aB.w: colour index).
+ * aB otherwise: x mag, y alpha, z seed, w fly (0 falling, >0 flying into the lake).
  */
 export const dropVert = /* glsl */ `
 attribute vec4 aA; attribute vec4 aB;
 uniform vec2 uView;
-varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB; varying vec2 vHalf;
+varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB;
 void main(){
   float r = aA.z; float kind = aA.w;
   vec2 c = aA.xy; vec2 half_ = vec2(r * 3.4);
+  vec2 flip = vec2(1.0, -1.0);
   if (kind > 2.5 && kind < 3.5) { c.y -= r * 0.55; half_ = vec2(r * 5.5); }
   else if (kind < 0.5 || (kind > 1.5 && kind < 4.5)) { c.y -= r * 0.55; half_ = vec2(r * 3.6, r * 3.8); }
   else if (kind < 1.5) { float m = aB.x; c.y -= mix(17.0, r * 0.55, m); half_ = mix(vec2(10.0, 26.0), vec2(r * 3.6, r * 3.8), m); }
+  else if (kind < 5.5) { c.y += r * 0.55; half_ = vec2(r * 2.2, r * 2.8); flip = vec2(1.0, 1.0); }
   else if (kind > 9.5 && kind < 14.0) { half_ = vec2(r * 4.0, r * 4.6); }
-  else if (kind > 29.0) { c = vec2(aA.x, aA.y * 0.5); half_ = vec2(r, aA.y * 0.5 + 40.0); }
+  else if (kind > 19.5 && kind < 21.0) { half_ = vec2(r * 2.2, r * 2.2 + 30.0); c.y += 12.0; }
+  else if (kind > 29.5 && kind < 30.5) { c = vec2(aA.x, aA.y * 0.5); half_ = vec2(r, aA.y * 0.5 + 40.0); }
+  else if (kind > 30.5 && kind < 31.5) { c = (aA.xy + aB.xy) * 0.5; half_ = abs(aB.xy - aA.xy) * 0.5 + vec2(aA.z * 4.0 + 6.0); }
+  else if (kind > 39.5) { half_ = vec2(r * 1.6, r * 0.8); }
   vec2 pix = c + position.xy * 2.0 * half_;
-  vPix = pix; vA = aA; vB = aB; vHalf = half_;
-  vP = (pix - aA.xy) / max(r, 0.001) * vec2(1.0, -1.0);
+  vPix = pix; vA = aA; vB = aB;
+  vP = (pix - aA.xy) / max(r, 0.001) * flip;
   gl_Position = vec4(pix.x / uView.x * 2.0 - 1.0, 1.0 - pix.y / uView.y * 2.0, 0.0, 1.0);
 }`;
 
 export const dropFrag = /* glsl */ `
-uniform sampler2D tBg; uniform vec2 uView; uniform float uTime; uniform vec3 uSky; uniform float uMoveSec;
-varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB; varying vec2 vHalf;
+uniform sampler2D tBg; uniform vec2 uView; uniform float uTime; uniform vec3 uSky;
+varying vec2 vP; varying vec2 vPix; varying vec4 vA; varying vec4 vB;
 
 float sdUneven(vec2 p, float r1, float r2, float h){
   p.x = abs(p.x);
@@ -348,7 +382,8 @@ float sdUneven(vec2 p, float r1, float r2, float h){
   if (k > a * h) return length(p - vec2(0.0, h)) - r2;
   return dot(p, vec2(a, b)) - r1;
 }
-float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+float sdSeg(vec2 p, vec2 a, vec2 b){ vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / max(dot(ba, ba), 1e-4), 0.0, 1.0); return length(pa - ba * h); }
+float sq(float x){ return x * x; }
 
 float shape(vec2 p, float kind, float mag, float r){
   float dd = sdUneven(p, 1.0, 0.07, 2.05);
@@ -360,27 +395,34 @@ float shape(vec2 p, float kind, float mag, float r){
   return dd;
 }
 
-vec4 bg(vec2 pix){ return texture2D(tBg, vec2(pix.x / uView.x, 1.0 - pix.y / uView.y)); }
+vec3 bg(vec2 pix){ return texture2D(tBg, vec2(pix.x / uView.x, 1.0 - pix.y / uView.y)).rgb; }
 
 void main(){
   float kind = vA.w; float r = vA.z; float mag = vB.x; float alpha = vB.y; float seed = vB.z; float fly = vB.w;
   vec2 p = vP;
 
-  // ---- catch ring: a thin expanding ring with a few sparks ----
-  if (kind > 19.5 && kind < 29.0) {
+  // ---- catch splash: a flash, a widening ring, droplets thrown out and falling ----
+  if (kind > 19.5 && kind < 21.0) {
     float k = mag;
-    float d = length(vPix - vA.xy);
-    float rad = r * (0.25 + k);
-    float ring = exp(-pow((d - rad) / 1.4, 2.0)) * (1.0 - k);
-    float ang = atan(vPix.y - vA.y, vPix.x - vA.x);
-    float sp = pow(max(cos(ang * 6.0 + seed * 6.28), 0.0), 40.0) * exp(-pow((d - rad * 1.25) / 2.0, 2.0)) * (1.0 - k);
-    vec3 c = mix(vec3(1.0, 0.96, 0.86), vec3(1.0, 0.82, 0.48), step(0.5, fly));
-    gl_FragColor = vec4(c * (ring * 0.9 + sp * 1.2) * alpha, 0.0);
+    vec2 v = vPix - vA.xy;
+    float d = length(v);
+    float rad = r * (0.25 + 1.1 * k);
+    float ring = exp(-sq((d - rad) / (1.2 + 2.0 * k))) * sq(1.0 - k);
+    float flash = exp(-sq(d / (r * 0.6))) * pow(1.0 - k, 4.0) * 1.6;
+    float sp = 0.0;
+    for (int i = 0; i < 9; i++) {
+      float a = float(i) / 9.0 * 6.2832 + seed * 6.2832;
+      vec2 dir = vec2(cos(a), sin(a) * 0.8 - 0.35);
+      vec2 q = dir * r * 1.5 * (1.0 - sq(1.0 - k)) + vec2(0.0, 46.0 * k * k);
+      sp += exp(-dot(v - q, v - q) / 3.2) * (1.0 - k);
+    }
+    vec3 c = mix(vec3(0.85, 0.94, 1.0), vec3(1.0, 0.82, 0.46), step(0.5, fly));
+    gl_FragColor = vec4(c * (ring * 0.95 + flash + sp * 1.3) * alpha, 0.0);
     return;
   }
 
-  // ---- the last drop's beam of light ----
-  if (kind > 29.0) {
+  // ---- the last drop's beam ----
+  if (kind > 29.5 && kind < 30.5) {
     float x = (vPix.x - vA.x) / vA.z;
     float yk = clamp(vPix.y / max(vA.y, 1.0), 0.0, 1.2);
     float a = exp(-x * x * 5.0) * smoothstep(0.0, 0.6, yk) * smoothstep(1.15, 0.95, yk) * alpha;
@@ -388,7 +430,30 @@ void main(){
     return;
   }
 
-  // ---- lake gems: a glowing bead on the water with its reflection ----
+  // ---- catch trail: a thread of light from the touch down to the lake ----
+  if (kind > 30.5 && kind < 31.5) {
+    vec2 a0 = vA.xy; vec2 b0 = vB.xy; float w = vA.z;
+    vec2 ba = b0 - a0; float L = max(length(ba), 1.0);
+    float t = clamp(dot(vPix - a0, ba) / (L * L), 0.0, 1.0);
+    float d = sdSeg(vPix, a0, b0);
+    float core = exp(-sq(d / w)) + 0.35 * exp(-sq(d / (w * 4.0)));
+    float shimmer = 0.75 + 0.25 * sin(t * L * 0.25 - uTime * 18.0);
+    vec3 c = mix(vec3(0.7, 0.88, 1.0), vec3(1.0, 0.8, 0.42), vB.w);
+    gl_FragColor = vec4(c * core * (0.25 + 0.75 * t) * shimmer * vB.z, 0.0);
+    return;
+  }
+
+  // ---- glow on the water where a catch lands ----
+  if (kind > 39.5) {
+    vec2 q = (vPix - vA.xy) / vec2(r, r * 0.38);
+    float k = mag;
+    float g = exp(-dot(q, q) * 2.2) * pow(1.0 - k, 1.5);
+    vec3 c = vB.w < 0.5 ? vec3(0.45, 0.75, 1.0) : vB.w < 1.5 ? vec3(1.0, 0.75, 0.35) : vB.w < 2.5 ? vec3(1.0) : vec3(0.6, 0.6, 0.66);
+    gl_FragColor = vec4(c * g * 0.55 * alpha, 0.0);
+    return;
+  }
+
+  // ---- lake gems: a glowing bead on the water with its reflection, flaring as it lands ----
   if (kind > 9.5 && kind < 14.0) {
     vec2 q = p * vec2(1.0, 2.0);
     float d = length(q) - 1.0;
@@ -396,27 +461,41 @@ void main(){
     float body = 1.0 - smoothstep(-aa, aa, d);
     vec3 col; vec3 glowC; float glow;
     float breathe = 0.8 + 0.2 * sin(uTime * 1.3 + seed * 20.0);
-    if (kind < 10.5) { col = vec3(0.62, 0.86, 1.0); glowC = vec3(0.35, 0.65, 1.0); glow = 0.55; }
-    else if (kind < 11.5) { col = vec3(0.42, 0.42, 0.47); glowC = vec3(0.0); glow = 0.0; }
-    else if (kind < 12.5) { col = vec3(1.0, 0.8, 0.42); glowC = vec3(1.0, 0.7, 0.3); glow = 0.9; }
-    else { col = vec3(1.0); glowC = vec3(0.9, 0.95, 1.0); glow = 1.1; }
+    if (kind < 10.5) { col = vec3(0.66, 0.88, 1.0); glowC = vec3(0.35, 0.65, 1.0); glow = 0.7; }
+    else if (kind < 11.5) { col = vec3(0.45, 0.45, 0.5); glowC = vec3(0.5, 0.5, 0.56); glow = 0.12; }
+    else if (kind < 12.5) { col = vec3(1.0, 0.82, 0.45); glowC = vec3(1.0, 0.7, 0.3); glow = 1.0; }
+    else { col = vec3(1.0); glowC = vec3(0.9, 0.95, 1.0); glow = 1.2; }
+    float birth = 1.0 + 2.6 * exp(-mag * 2.0);
     float hl = exp(-dot(q - vec2(-0.3, 0.35), q - vec2(-0.3, 0.35)) * 6.0);
     col = col * (0.75 + 0.45 * (1.0 - length(q) * 0.6)) + hl * 0.5;
-    float halo = exp(-max(d, 0.0) * 1.4) * (1.0 - body) * glow * breathe * 0.55;
-    float refl = exp(-p.x * p.x * 3.0) * smoothstep(0.0, -1.0, p.y) * exp(p.y * 0.55) * glow * 0.35 * (1.0 - body);
+    float halo = exp(-max(d, 0.0) * 1.3 / min(birth, 2.0)) * (1.0 - body) * glow * breathe * 0.55 * birth;
+    float refl = exp(-p.x * p.x * 3.0) * smoothstep(0.0, -1.0, p.y) * exp(p.y * 0.55) * glow * 0.4 * (1.0 - body);
     vec3 outc = col * body + glowC * (halo + refl);
     gl_FragColor = vec4(outc * alpha, body * alpha);
     return;
   }
 
-  // ---- falling drops: refractive glass ----
-  float d = shape(p, kind, mag, r);
+  bool refl = kind > 4.5 && kind < 5.5;
+  if (refl) p.x += sin(p.y * 2.4 + uTime * 3.0 + seed * 9.0) * 0.14;
+  float shapeKind = refl ? 0.0 : kind;
+
+  float d = shape(p, shapeKind, mag, r);
+  float aa = fwidth(d);
+  float inside = 1.0 - smoothstep(-aa, aa, d);
+
+  // ---- a falling drop mirrored faintly in the lake ----
+  if (refl) {
+    vec3 c = fly < 0.5 ? vec3(0.45, 0.72, 1.0) : fly < 1.5 ? vec3(1.0, 0.78, 0.4) : fly < 2.5 ? vec3(1.0) : vec3(0.75, 0.76, 0.82);
+    float halo = exp(-max(d, 0.0) * 1.6) * (1.0 - inside) * 0.35;
+    float body = inside * (0.5 + 0.5 * smoothstep(-1.0, 0.0, -p.y));
+    gl_FragColor = vec4(c * (body * 0.55 + halo) * alpha, body * alpha * 0.25);
+    return;
+  }
+
   float e = 0.012;
   vec2 grad = vec2(shape(p + vec2(e, 0.0), kind, mag, r) - shape(p - vec2(e, 0.0), kind, mag, r),
                    shape(p + vec2(0.0, e), kind, mag, r) - shape(p - vec2(0.0, e), kind, mag, r));
   grad = normalize(grad + 1e-6);
-  float aa = fwidth(d) * 1.0;
-  float inside = 1.0 - smoothstep(-aa, aa, d);
   float depth = clamp(-d / 0.85, 0.0, 1.0);
   vec3 n = normalize(vec3(grad * (1.0 - depth) * 1.2, 0.35 + depth));
 
@@ -424,53 +503,60 @@ void main(){
   bool gold = kind > 1.5 && kind < 2.5;
   bool last = kind > 2.5 && kind < 3.5;
   bool feat = kind > 3.5 && kind < 4.5;
+  bool blue = kind < 0.5 || feat;
 
-  // a real drop is a tiny lens: it shows the world behind it upside down and wider
-  vec2 local = (vPix - vA.xy);
-  vec2 sampleAt = vA.xy - local * mix(2.3, 0.65, mag) - n.xy * vec2(1.0, -1.0) * r * 0.9;
-  vec3 refr = bg(sampleAt).rgb;
+  // a real drop is a tiny lens: the world behind it shows upside down and wider;
+  // magnified, it becomes a loupe: the scene right side up, enlarged, bent at the rim
+  vec2 local = vPix - vA.xy;
+  vec2 bend = n.xy * vec2(1.0, -1.0) * r * 0.9;
+  vec3 refrSmall = bg(vA.xy - local * 2.3 - bend);
+  vec3 refrBig = bg(vA.xy + local * 0.55 - bend * 0.6);
+  vec3 refr = mix(refrSmall, refrBig, smoothstep(0.2, 0.8, mag));
 
   vec3 tint = vec3(0.72, 0.9, 1.06);
   if (gold) tint = vec3(1.2, 0.94, 0.56);
   if (last) tint = vec3(1.25, 1.22, 1.16);
   if (grey) tint = vec3(0.86, 0.87, 0.93);
   vec3 col = refr * tint * 1.05 + (gold ? vec3(0.16, 0.09, 0.0) : last ? vec3(0.3) : vec3(0.02, 0.05, 0.1));
-
   if (gold) col = col * 0.55 + vec3(0.5, 0.31, 0.08) + vec3(1.0, 0.74, 0.34) * (0.18 + 0.42 * depth) * smoothstep(0.6, -0.8, p.y);
   if (last) col = mix(col, vec3(0.97, 0.97, 1.0), 0.6) + 0.12;
+  // luminous water: blue drops carry their own light, brightest low in the belly
+  if (blue) col += vec3(0.22, 0.5, 1.0) * (0.16 + 0.36 * depth) * smoothstep(0.9, -0.9, p.y) * (1.0 - 0.6 * mag);
+
   float fres = pow(1.0 - n.z, 2.2);
-  col += mix(uSky * 0.8 + 0.15, vec3(1.0), 0.35) * fres * 0.55;
+  col += mix(uSky * 0.8 + 0.15, vec3(1.0), 0.35 + 0.4 * mag) * fres * (0.55 + 0.5 * mag);
   col *= mix(0.45, 1.0, smoothstep(0.0, 0.16, -d)); // dark meniscus outline: legible on a bright sky
-  // inner caustic at the bottom and two speculars
   float caus = smoothstep(0.16, 0.0, abs(length(p - vec2(0.0, 0.12)) - 0.7)) * smoothstep(-0.1, -0.6, p.y);
-  col += (gold ? vec3(1.0, 0.8, 0.4) : vec3(0.85, 0.95, 1.0)) * caus * 0.45 * (1.0 - mag);
+  col += (gold ? vec3(1.0, 0.8, 0.4) : vec3(0.85, 0.95, 1.0)) * caus * (0.45 + 0.5 * mag);
   vec2 h1 = p - vec2(-0.36, 0.34); h1 = mat2(0.85, 0.52, -0.52, 0.85) * h1;
   float spec = exp(-(h1.x * h1.x / 0.012 + h1.y * h1.y / 0.05));
   spec += exp(-dot(p - vec2(0.3, -0.42), p - vec2(0.3, -0.42)) / 0.006) * 0.5;
   spec += exp(-dot(p - vec2(-0.05, 1.45), p - vec2(-0.05, 1.45)) / 0.004) * 0.35;
 
-  // magnified: deep glass behind the name, with a gilded inner border
+  // magnified: an inner plate of deep glass carries the name; the rim stays a bright lens
   if (mag > 0.0) {
-    vec3 deep = refr * 0.22 + (gold ? vec3(0.17, 0.11, 0.03) : grey ? vec3(0.07, 0.075, 0.09) : vec3(0.025, 0.06, 0.13));
-    col = mix(col, deep, 0.78 * mag);
-    float border = exp(-pow((d + 0.07) / 0.022, 2.0));
-    col += vec3(0.95, 0.75, 0.38) * border * mag * 0.9;
-    spec *= mix(1.0, 0.55, mag);
+    float pr = length(p - vec2(0.0, -0.02));
+    float plate = 1.0 - smoothstep(0.84 - 0.02, 0.84 + 0.02, pr);
+    vec3 soft = (bg(vA.xy + vec2(r * 0.3, 0.0)) + bg(vA.xy - vec2(r * 0.3, 0.0)) + bg(vA.xy + vec2(0.0, r * 0.3)) + bg(vA.xy - vec2(0.0, r * 0.3))) * 0.25;
+    vec3 plateC = soft * 0.16 + (gold ? vec3(0.16, 0.1, 0.03) : grey ? vec3(0.07, 0.075, 0.09) : vec3(0.02, 0.05, 0.12));
+    plateC += vec3(0.05, 0.08, 0.14) * smoothstep(0.84, 0.0, pr) * 0.6;
+    col = mix(col, plateC, plate * smoothstep(0.15, 0.6, mag));
+    float hair = exp(-sq((pr - 0.86) / 0.016));
+    col += vec3(0.95, 0.76, 0.4) * hair * mag * 0.9;
+    spec *= mix(1.0, 0.5, plate * mag);
   }
   col += vec3(1.0) * spec * (grey ? 0.6 : 0.95);
 
-  // halo
   float pulse = 0.5 + 0.5 * sin(uTime * 3.2 + seed * 10.0);
-  vec3 haloC = vec3(0.6, 0.8, 1.0); float haloA = 0.16;
+  vec3 haloC = vec3(0.55, 0.78, 1.0); float haloA = 0.3;
   if (feat) { haloC = vec3(1.0, 0.78, 0.38); haloA = 0.45 + 0.25 * pulse; }
   if (gold) { haloC = vec3(1.0, 0.74, 0.32); haloA = 0.75 + 0.15 * pulse; }
   if (last) { haloC = vec3(1.0, 0.98, 0.92); haloA = 1.25; }
   if (grey) { haloC = vec3(0.8, 0.8, 0.88); haloA = 0.05 + 0.2 * mag; }
-  haloA = mix(haloA, max(haloA, 0.5), mag);
+  haloA = mix(haloA, max(haloA, 0.55), mag);
   haloA *= (1.0 - smoothstep(0.0, 0.6, fly));
   float halo = exp(-max(d, 0.0) * (last ? 1.35 : 1.8)) * (1.0 - inside) * haloA * 0.55;
   if (grey && mag < 0.3) {
-    // the grey streak: thin, pale, fading upward
     float tail = smoothstep(0.0, 34.0 / r, p.y);
     col = vec3(0.82, 0.83, 0.9);
     inside *= (1.0 - tail * 0.85) * 0.55;

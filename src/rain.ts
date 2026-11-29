@@ -20,7 +20,7 @@ import { buildSchedule, hash01, type Scheduled } from './data';
 import { Clock } from './clock';
 import { eraAt } from './sky';
 import { isReduced } from './dom';
-import type { DropView, FrameState, LakeView, RippleView, SceneRenderer } from './render';
+import type { CatchView, DropView, FrameState, LakeView, RippleView, SceneRenderer } from './render';
 import { Renderer2D } from './render2d';
 
 const enum S {
@@ -37,6 +37,8 @@ const SLOW_RATE = 0.14;
 const SLOW_BUDGET = 7;
 /** catch-up speed limit after release */
 const CATCHUP_MAX = 1.9;
+/** bottom of the dial / year band at the top of the stage (px) */
+const HUD_BOTTOM = 112;
 
 interface Live {
   d: Scheduled;
@@ -54,6 +56,11 @@ interface Live {
   slowUsed: number;
   mag: number;
   magR: number;
+  /** y before the HUD clearance push */
+  ry: number;
+  caughtAt: number;
+  landedAt: number;
+  magWant: number;
 }
 
 export interface RainEvents {
@@ -70,7 +77,7 @@ export interface RainEvents {
   /** radius (px) a magnified drop needs so its name fits inside */
   labelRadius(d: Scheduled): number;
   /** every frame: the magnified drop (or null) and where its label goes */
-  focusLabel(d: Scheduled | null, x: number, y: number, r: number, k: number): void;
+  focusLabel(d: Scheduled | null, x: number, y: number, r: number, k: number, full: number): void;
 }
 
 export class Rain {
@@ -185,6 +192,10 @@ export class Rain {
       slowUsed: 0,
       mag: 0,
       magR: 0,
+      ry: 0,
+      caughtAt: 0,
+      landedAt: 0,
+      magWant: 0,
     }));
     this.ripples = [];
     this.caught.clear();
@@ -209,7 +220,7 @@ export class Rain {
     this.ripples = [];
     this.caught.clear();
     this.focusId = null;
-    this.ev.focusLabel(null, 0, 0, 0, 0);
+    this.ev.focusLabel(null, 0, 0, 0, 0, 0);
   }
 
   private resize(): void {
@@ -235,8 +246,9 @@ export class Rain {
     return l.mag > 0 ? r + (Math.max(r, l.magR) - r) * l.mag : r;
   }
 
-  private hitR(l: Live): number {
-    return Math.max(MIN_HIT / 2, this.size(l.d) * 1.6, this.radius(l) * 1.08);
+  /** swollen = the magnified size counts (taps); a moving sweep only uses the drop's own size */
+  private hitR(l: Live, swollen = true): number {
+    return Math.max(MIN_HIT / 2, this.size(l.d) * 1.6, swollen ? this.radius(l) * 1.08 : 0);
   }
 
   // ---------- input ----------
@@ -297,7 +309,7 @@ export class Rain {
     if (this.mode !== 'rain') return;
     // while one finger holds the rain, other fingers neither catch nor start another pause
     if (this.holder !== null) return;
-    let hit = this.sweep(p, p);
+    let hit = this.sweep(p, p, true);
     if (!hit && p.y > this.ground - 10) {
       const item = this.lakeItemAt(p.x, p.y);
       if (item) {
@@ -376,11 +388,11 @@ export class Rain {
   }
 
   /** Catch every falling drop whose hit circle touches segment aâ†’b. */
-  private sweep(a: { x: number; y: number }, b: { x: number; y: number }): boolean {
+  private sweep(a: { x: number; y: number }, b: { x: number; y: number }, tap = false): boolean {
     let any = false;
     for (const l of this.live) {
       if (l.s !== S.Falling) continue;
-      const r = this.hitR(l);
+      const r = this.hitR(l, tap);
       const cy = l.d.type === 'grey' && l.mag < 0.5 ? l.y - 14 : l.y; // grey streak: aim at its middle
       if (distToSeg(l.x, cy, a.x, a.y, b.x, b.y) <= r) {
         this.catch(l);
@@ -396,6 +408,8 @@ export class Rain {
     l.t0 = now;
     l.fx = l.x;
     l.fy = l.y;
+    l.caughtAt = now;
+    l.landedAt = 0;
     if (this.focusId === l.d.id) this.focusId = null;
     this.caught.add(l.d.id);
     if (!auto) this.addRipple(l.x, l.y, l.d.type === 'big' ? 46 : 30, l.d.type === 'grey' ? '#c9c9d2' : '#f1e8d4', 'air');
@@ -430,9 +444,10 @@ export class Rain {
       let bd = Infinity;
       for (const l of this.live) {
         if (l.s !== S.Falling) continue;
-        const reach = Math.max(fp.touch ? 96 : 60, this.hitR(l) + (fp.touch ? 40 : 14));
-        const keep = l.d.id === this.focusId ? Math.max(reach, this.radius(l) * 1.25 + 24) : reach;
-        const dist = Math.hypot(l.x - fp.x, l.y - fp.y);
+        // forgiving: a generous reach for the nearest drop, and sticky once it is focused
+        const reach = Math.max(fp.touch ? 110 : 84, this.hitR(l) + (fp.touch ? 56 : 36));
+        const keep = l.d.id === this.focusId ? Math.max(reach * 1.35, this.radius(l) * 1.6 + 40) : reach;
+        const dist = Math.min(Math.hypot(l.x - fp.x, l.y - fp.y), Math.hypot(l.x - fp.x, l.ry - fp.y));
         if (dist <= keep && dist < bd) {
           bd = dist;
           best = l;
@@ -443,7 +458,11 @@ export class Rain {
     if (id !== this.focusId) {
       this.focusId = id;
       this.renderer.canvas.style.cursor = id && !fp?.touch ? 'pointer' : '';
-      if (best && !best.magR) best.magR = this.ev.labelRadius(best.d);
+      if (best && !best.magR) {
+        // the swell fits the name, but never more than a third of the sky on very short screens
+        best.magWant = this.ev.labelRadius(best.d);
+        best.magR = Math.min(best.magWant, Math.max(40, (this.ground - HUD_BOTTOM) / 3));
+      }
     }
   }
 
@@ -483,12 +502,13 @@ export class Rain {
       if (k >= 1) {
         l.s = S.InLake;
         l.t0 = now;
+        l.landedAt = now;
         this.addRipple(l.lx * this.w, this.ground + l.ly * (this.h - this.ground), l.d.type === 'last' ? 60 : 26, l.d.type === 'grey' ? '#a8a8b4' : '#9fd3ff', 'lake');
       }
     }
 
     // magnification eases in wall time, so it also works while the rain is paused
-    const ease = 1 - Math.exp(-dtWall * (reduced ? 30 : 7));
+    const ease = 1 - Math.exp(-dtWall * (reduced ? 30 : 12));
     let label: Live | null = null;
     for (const l of this.live) {
       const target = l.s === S.Falling && l.d.id === this.focusId ? 1 : 0;
@@ -497,8 +517,8 @@ export class Rain {
       if (l.mag < 0.002) l.mag = 0;
       if (l.s === S.Falling && l.mag > 0.05 && (!label || l.mag > label.mag)) label = l;
     }
-    if (label) this.ev.focusLabel(label.d, label.x, label.y, this.radius(label), label.mag);
-    else this.ev.focusLabel(null, 0, 0, 0, 0);
+    if (label) this.ev.focusLabel(label.d, label.x, label.y, this.radius(label), label.mag, Math.max(this.size(label.d), label.magWant));
+    else this.ev.focusLabel(null, 0, 0, 0, 0, 0);
 
     // scene fade: 0.25s in, hold, 0.4s out
     let sceneAlpha = 0;
@@ -512,7 +532,10 @@ export class Rain {
 
     const drops: DropView[] = [];
     const lake: LakeView[] = [];
+    const catches: CatchView[] = [];
     for (const l of this.live) {
+      if ((l.s === S.Flying || l.s === S.InLake) && l.caughtAt && now - l.caughtAt < 3)
+        catches.push({ d: l.d, fx: l.fx, fy: l.fy, lx: l.lx, ly: l.ly, at: l.caughtAt, landed: l.landedAt });
       if (l.s === S.Falling) drops.push({ d: l.d, x: l.x, y: l.y, r: this.radius(l), mag: l.mag, alpha: 1, fly: 0 });
       else if (l.s === S.Flying) {
         const k = Math.min(1, (now - l.t0) / (reduced ? 0.25 : 0.55));
@@ -540,6 +563,7 @@ export class Rain {
       ground: this.ground,
       drops,
       lake,
+      catches,
       ripples: this.ripples,
       scene: this.scene,
       sceneAlpha,
@@ -595,6 +619,13 @@ export class Rain {
         l.x += (clamp(l.x, r, this.w - r) - l.x) * l.mag;
       }
       l.y = top + l.prog * (this.ground - top);
+      l.ry = l.y;
+      if (l.mag > 0) {
+        // a swollen drop keeps clear of the counter and the year: it sits below the HUD band
+        const r = this.radius(l);
+        const target = Math.min(Math.max(l.y, HUD_BOTTOM + r * 2.1), this.ground - r * 0.8);
+        if (target > l.y) l.y += (target - l.y) * l.mag;
+      }
       if (l.prog >= 1 - 1e-9) {
         if (d.type === 'last') {
           l.y = this.ground;
