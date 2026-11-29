@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Damlaya Damlaya · Yönetim</title>
+  <link rel="stylesheet" href="/admin/admin.css">
+  <script type="module" src="/admin/admin.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Damlaya Damlaya · Yönetim</h1>
+    <div class="actions">
+      <button type="button" id="reload">Yenile</button>
+      <span id="status" role="status" aria-live="polite"></span>
+    </div>
+  </header>
+
+  <main>
+    <section aria-labelledby="h-counters">
+      <h2 id="h-counters">Anonim sayaçlar</h2>
+      <div id="counters" class="cards"></div>
+    </section>
+
+    <section aria-labelledby="h-totals">
+      <h2 id="h-totals">Destek ve teklif dokunuşları</h2>
+      <p class="hint">Toplam kayıt / bunlardan formu doldurmayan (anonim) kişilerden gelen.</p>
+      <div id="totals" class="cards"></div>
+    </section>
+
+    <section aria-labelledby="h-contacts">
+      <h2 id="h-contacts">Kayıtlar</h2>
+      <div class="toolbar">
+        <label>Ara <input type="search" id="q" autocomplete="off"></label>
+        <label><input type="checkbox" id="only-pledged"> Yalnızca destek verenler</label>
+        <span id="count" class="hint"></span>
+      </div>
+      <div class="table-wrap">
+        <table id="contacts">
+          <thead>
+            <tr>
+              <th scope="col">Tarih</th>
+              <th scope="col">Ad</th>
+              <th scope="col">İletişim</th>
+              <th scope="col">Destek</th>
+              <th scope="col">İlgi</th>
+              <th scope="col">Dil</th>
+              <th scope="col">Yakalanan</th>
+              <th scope="col">Teşekkür</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-drops">
+      <h2 id="h-drops">Damla başına yakalanma</h2>
+      <div class="table-wrap narrow">
+        <table id="drops">
+          <thead><tr><th scope="col">Damla</th><th scope="col">Yakalanma</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section aria-labelledby="h-csv">
+      <h2 id="h-csv">CSV indir</h2>
+      <p class="csv">
+        <a href="/api/admin/export?type=contacts" download>Kayıtlar</a>
+        <a href="/api/admin/export?type=pledges" download>Destekler (iletişimle yan yana)</a>
+        <a href="/api/admin/export?type=interests" download>İlgiler (iletişimle yan yana)</a>
+        <a href="/api/admin/export?type=drops" download>Damla yakalanma</a>
+        <a href="/api/admin/export?type=counters" download>Sayaçlar</a>
+      </p>
+    </section>
+  </main>
+</body>
+</html>

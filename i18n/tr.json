@@ -1,0 +1,378 @@
+{
+  "_meta": {
+    "language": "Türkçe"
+  },
+  "meta": {
+    "title": "Damlaya Damlaya",
+    "description": "1998'den bugüne yapılanlar, 123 saniyede damla damla. Dokun, göle topla."
+  },
+  "opening": {
+    "title": "Damlaya Damlaya",
+    "tagline": "1998'den bugüne yaptıklarım 123 saniyede yağıyor. Dokunduklarını göle topla.",
+    "start": "Başla",
+    "skip": "Oyunu geç, listeyi gör",
+    "byline": "Suheyb Karaman"
+  },
+  "ui": {
+    "soundOn": "Sesi aç",
+    "soundOff": "Sesi kapat",
+    "language": "Dil",
+    "close": "Kapat",
+    "loading": "Yükleniyor…"
+  },
+  "rain": {
+    "hint": "Damlalara dokun",
+    "lastLine": "Vasiyetimizi yazıp dünyadan gideceğiz; geriye bu damlalar kalsın.",
+    "timeLeft": "Kalan süre: {n} saniye",
+    "hijri": "{y} h.",
+    "yearLabel": "Yıl {g}, hicrî {h}"
+  },
+  "era": {
+    "kokler": "Kökler, 1998–2009",
+    "atolye": "Atölye ve kurumlar, 2010–2022",
+    "urunler": "Ürünler, 2022–2026",
+    "saganak": "2026 sağanağı",
+    "bulusmalar": "Buluşmalar, Kasım 2026 – Şubat 2027",
+    "son": "Son damla"
+  },
+  "transform": {
+    "seconds": "{n} sn",
+    "minSec": "{m} dk {s} sn",
+    "tap": "dokun",
+    "label": "Bakara 2:3 — âyeti aç"
+  },
+  "verse": {
+    "title": "Bakara Sûresi, 3. âyet",
+    "translation": "Onlar, gaybe inanırlar, namazı kılarlar, kendilerine verdiğimiz rızıktan yerli yerince sarfederler.",
+    "ref": "Bakara 2:3",
+    "source": "Meal: Diyanet İşleri (Tanzil.net)",
+    "arabicSource": "Arapça metin: Tanzil Projesi, tanzil.net (Uthmani metni)",
+    "continue": "Devam"
+  },
+  "lake": {
+    "title": "Göl",
+    "summary": "123 saniyede {caught} / {total} damla yakaladın",
+    "summaryList": "Bütün damlalar: {total}",
+    "hint": "Bir damlaya dokun, kartı açılsın.",
+    "featured": "Öne çıkanlar",
+    "caught": "yakalandı",
+    "missed": "kaçtı",
+    "continue": "Devam"
+  },
+  "card": {
+    "grey": "Bunu henüz yapamadık. Belki seninle.",
+    "open": "Bağlantıyı aç",
+    "close": "Kapat",
+    "soon": "Yakında"
+  },
+  "support": {
+    "title": "Doha'ya birlikte gidelim",
+    "subtitle": "Web Summit Qatar, 31 Ocak – 3 Şubat 2027",
+    "intro": "Destek olmak istediğin kaleme dokun; Suheyb sana e-postayla döner. Burada ödeme alınmaz.",
+    "flight": "Uçak",
+    "hotel": "Otel",
+    "tour": "Gezi",
+    "gift": "Hediye",
+    "selected": "seçildi",
+    "thanks": "Teşekkür ederiz",
+    "skip": "Geç",
+    "continue": "Devam"
+  },
+  "form": {
+    "lead": "Sana dönebilmemiz için",
+    "hint": "Aşağıdakilerden biri yeter.",
+    "huntNote": "Define avı için sana ulaşabilmemiz gerekiyor; bir iletişim bilgisi bırak.",
+    "name": "Adın (isteğe bağlı)",
+    "city": "Şehir",
+    "phone": "Telefon",
+    "email": "E-posta",
+    "instagram": "Instagram",
+    "instagramPlaceholder": "@kullaniciadi",
+    "consent": "Bana ulaşmanız için bu bilgiyi saklamanızı kabul ediyorum.",
+    "privacy": "Aydınlatma metni",
+    "submit": "Gönder",
+    "sending": "Gönderiliyor…",
+    "skip": "Geç",
+    "errEmpty": "Şehir, telefon, e-posta ya da Instagram: en az birini yaz.",
+    "errEmail": "E-posta adresi geçerli görünmüyor.",
+    "errPhone": "Telefon numarası geçerli görünmüyor.",
+    "errInstagram": "Instagram kullanıcı adı geçerli görünmüyor.",
+    "errConsent": "Göndermek için onay kutusunu işaretle.",
+    "errBot": "Doğrulama tamamlanmadı; birkaç saniye bekleyip yeniden dene.",
+    "errNetwork": "Gönderilemedi. Bağlantını kontrol edip yeniden dene.",
+    "errRate": "Çok sık denendi; biraz bekleyip yeniden dene.",
+    "errField": "Bir alan çok uzun ya da geçersiz; kontrol edip yeniden dene."
+  },
+  "thanks": {
+    "title": "Teşekkürler",
+    "body": "Bilgin bize ulaştı; Suheyb sana dönecek.",
+    "bodyAnon": "Oynadığın için teşekkürler.",
+    "share": "Paylaş",
+    "shareText": "123 saniyede {n} damla yakaladım.",
+    "copied": "Bağlantı kopyalandı",
+    "again": "Tekrar oyna",
+    "site": "suheybk.com'a git"
+  },
+  "hunt": {
+    "title": "Sıra sokakta: İstanbul'da define avı",
+    "subtitle": "Sultanahmet, Ayasofya, Bâb-ı Âlî ve çevresi",
+    "join": "Ben de gelirim",
+    "noted": "Kaydettik, teşekkürler",
+    "more": "Fazlası",
+    "privateTour": "Özel rehberli tur",
+    "bursaTour": "Bursa günübirlik otobüs turu"
+  },
+  "drops": {
+    "ilk-web-sitesi": {
+      "desc": "1998, HTML ile"
+    },
+    "pcb-montaji": {
+      "desc": "Lisede bir bilgisayar şirketinde; Türkiye'deki ilk PCB montajlarından biri"
+    },
+    "pakistan": {
+      "desc": "Cambridge IGCSE müfredatıyla tanışma"
+    },
+    "kanada": {
+      "desc": "Gazete dağıtımı, ikinci lise"
+    },
+    "universite": {
+      "desc": ""
+    },
+    "rand-telifi": {
+      "desc": "RAND Corporation kitabı; 2008'de telifi alındı, yayımlanamadı"
+    },
+    "seta-tercumeler": {
+      "desc": "Eğitimler ve kitap tercümeleri"
+    },
+    "atolye": {
+      "desc": "2010 sonrası: tercüme, habercilik, film, web, etkinlik, oyun, yazılım"
+    },
+    "tabadul": {
+      "desc": "Dil değişim buluşmaları; İstanbul'da başladı, sekiz yılı aşkın süredir Tabadul Ankara. Mekânlar: 7K Coffee, Mekan Kafe"
+    },
+    "sabah-namazi-programlari": {
+      "desc": "Katıldığım için beni ben yapan buluşmalar"
+    },
+    "yazilimci-bulusmalari": {
+      "desc": "Katıldığım için beni ben yapan buluşmalar"
+    },
+    "dida": {
+      "desc": "Disiplinlerarası tasarım ajansı; resmî kuruluş 2022"
+    },
+    "mdd-studio": {
+      "desc": "Kâğıt ve kırtasiye markası"
+    },
+    "bidah-innovations": {
+      "desc": "Ar-Ge ve donanım"
+    },
+    "uluslararasi-goz-vakfi": {
+      "desc": "Başkan yardımcılığı"
+    },
+    "qurany-kids": {
+      "desc": "App Store ve Google Play'de yayında"
+    },
+    "hifzband": {
+      "desc": "MP3 dinletip tekrarını alan giyilebilir hıfz cihazı"
+    },
+    "husnuddua": {
+      "desc": "El-Hizbü'l-A'zam temelli dua oyunu"
+    },
+    "plog-fit": {
+      "desc": "Çöp toplayarak koşu uygulaması"
+    },
+    "meshweret": {
+      "desc": "Ticaret grubu uygulaması"
+    },
+    "mu-cahede": {
+      "desc": "MMA ve fitness uygulaması"
+    },
+    "laiba": {
+      "desc": "Oyunlaştırılmış eğitim platformu"
+    },
+    "seyf-ul-bahr": {
+      "desc": "Stratejik kart oyunu"
+    },
+    "ihya": {
+      "desc": "Evden Dünyaya; tarayıcıda günlük ibadet oyunu"
+    },
+    "sirat": {
+      "desc": "Kur'ânî geocaching oyunu"
+    },
+    "hicret": {
+      "desc": ""
+    },
+    "nur-emanet-yolu": {
+      "desc": ""
+    },
+    "geo-tafakkur": {
+      "desc": ""
+    },
+    "didatasarim-com": {
+      "desc": "Ajans sitesi; 3B dut salkımı"
+    },
+    "suheybk-com": {
+      "desc": "Han Bekçisi; kişisel site"
+    },
+    "bidahinovations-com": {
+      "desc": "Hicivli laboratuvar sitesi"
+    },
+    "mddstudio-co": {
+      "desc": "MDD Studio mağazası"
+    },
+    "sticker-kulliyati": {
+      "desc": "Bini aşkın sticker'lık seri"
+    },
+    "boyama-kitabi": {
+      "desc": "Kur'ân'da Bitkiler ve Hayvanlar"
+    },
+    "islamization-of-ai": {
+      "desc": "Yazı"
+    },
+    "gamification-of-islam": {
+      "desc": "Yazı"
+    },
+    "seytanin-tuzaklari": {
+      "desc": "Kitap"
+    },
+    "sanidar": {
+      "desc": "Nişancı (FPS) oyunu"
+    },
+    "joper": {
+      "desc": "Jandarma Özel Operasyon oyunu"
+    },
+    "hur-ma-com": {
+      "desc": "Hurma e-ticaret sitesi"
+    },
+    "kasap-defteri": {
+      "desc": "MuhasebAI uygulaması"
+    },
+    "kulliye": {
+      "desc": "İmam simülasyonu"
+    },
+    "tek-kisilik-ordu": {
+      "desc": "Bir oyun projesi"
+    },
+    "hayal-perdesi": {
+      "desc": "Karagöz ile Hacivat gölge oyunu projesi"
+    },
+    "osmanlica-oku": {
+      "desc": "Yapay zekâ destekli Osmanlıca okuma asistanı"
+    },
+    "632games-com": {
+      "desc": "Aile dostu oyun portalı, 15 dil"
+    },
+    "632-oyun": {
+      "desc": "Google Play uygulaması"
+    },
+    "sayi-sofrasi": {
+      "desc": "Sayı birleştirme bulmacası"
+    },
+    "kina-gecesi": {
+      "desc": "Giydirme oyunu"
+    },
+    "lezzet-rotasi": {
+      "desc": "7 şehir, 7 yöresel lezzet"
+    },
+    "kule-fethi": {
+      "desc": "Kule savaşı; Fetih 1453 de bu oyunun bir kipi"
+    },
+    "golge-ustasi": {
+      "desc": "Gizlilik oyunu"
+    },
+    "cini-mahjong": {
+      "desc": "1000 bölüm"
+    },
+    "talim": {
+      "desc": "1–12. sınıflar için dersler, Türkçe; 529 konu"
+    },
+    "balkilavuzu": {
+      "desc": "30 bölüm, iki kamera"
+    },
+    "kuresel-gucler": {
+      "desc": "Fizik bulmacası, 100 bölüm"
+    },
+    "icat-cagi": {
+      "desc": "Teknoloji tarihi stratejisi"
+    },
+    "hasir-top": {
+      "desc": "Sepak takraw"
+    },
+    "umre-yolu": {
+      "desc": "Tavaf ve sa'y koşusu"
+    },
+    "arapca-sozluk-portali": {
+      "desc": "Lügat Portalı: Arapça sözlük sitesi"
+    },
+    "rc-yaris": {
+      "desc": "Uygulaması, sunucusu ve donanım yazılımıyla RC yarış sistemi"
+    },
+    "turk-askeri": {
+      "desc": "Tarayıcıda oynanan oyun; yayında"
+    },
+    "kim-lan-senin-patronun": {
+      "desc": "Tarayıcıda oynanan oyun; yayında"
+    },
+    "adam-man": {
+      "desc": "Web prototipi ve Unity kiti"
+    },
+    "akabe": {
+      "desc": "Phaser ile yapılmış tarayıcı oyunu"
+    },
+    "silatman": {
+      "desc": "Tarayıcıda oynanan web oyunu"
+    },
+    "yaran-yolu": {
+      "desc": "Phaser ile yapılmış tarayıcı oyunu"
+    },
+    "bocek-aksiyon": {
+      "desc": "632games'te yayında olan oyun"
+    },
+    "hobi-serisi": {
+      "desc": "632games'te 28 küçük oyunluk seri"
+    },
+    "hicaz-demiryolu": {
+      "desc": "632games'te yayında olan oyun"
+    },
+    "korkusuz-bal-porsugu": {
+      "desc": "30 bölüm, 113 tür"
+    },
+    "toprak-defteri": {
+      "desc": "632games'te yayında olan oyun"
+    },
+    "sudoku-bahcesi": {
+      "desc": "632games'te yayında olan sudoku oyunu"
+    },
+    "zeydin-gunlugu": {
+      "desc": "632 Oyun uygulamasında yayında"
+    },
+    "zaman-kafilesi": {
+      "desc": "17 bölümlük çizgi dizi; 632 Oyun'un İzle bölümünde"
+    },
+    "basically-english": {
+      "desc": "Mobil uygulama; Kasım 2026’da teslim edildi"
+    },
+    "gmc-summit": {
+      "desc": "Kalabalık salon",
+      "when": "2026, İstanbul"
+    },
+    "stk-fuari": {
+      "desc": "Yardım arayışı ve bulunan ortaklar",
+      "when": "26–27 Kasım 2026"
+    },
+    "sharq-forum": {
+      "desc": "Ümmetin derdini dinlemek; VR gözlüğünden sokaklar; Filistin'den zeytinyağı ve zahter",
+      "when": "28 Kasım 2026"
+    },
+    "muslim-tech": {
+      "desc": "Teknoloji ve ümmet aynı masada",
+      "when": "29 Kasım 2026"
+    },
+    "web-summit-qatar": {
+      "desc": "Doha silueti",
+      "when": "31 Ocak – 3 Şubat 2027, Doha"
+    },
+    "wasiyet": {
+      "desc": "Vasiyetini yazma sitesi"
+    }
+  }
+}

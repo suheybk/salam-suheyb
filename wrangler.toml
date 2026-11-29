@@ -1,0 +1,24 @@
+# Cloudflare Pages project "salam-suheyb" (salam.suheybk.com).
+# When this file exists, Cloudflare Pages treats it as the source of truth for
+# bindings and plain [vars]. SECRETS DO NOT GO HERE: set them in the dashboard
+# (Settings -> Variables and Secrets, type "Secret") or with
+# `npx wrangler pages secret put NAME`. See DEPLOY.md.
+
+name = "salam-suheyb"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "salam-db"
+# >>> PLACEHOLDER: replace with the id printed by `npx wrangler d1 create salam-db` <<<
+database_id = "8b8a1166-5ba7-49d7-a0ff-29bf90292bb9"
+
+[vars]
+NOTIFY_TO = "selam@suheybk.com"
+
+# Set as Pages SECRETS (dashboard or `wrangler pages secret put`), never here:
+#   TURNSTILE_SECRET, RATE_LIMIT_SECRET, RESEND_API_KEY, NOTIFY_FROM,
+#   ACCESS_TEAM_DOMAIN, ACCESS_AUD
+# The admin API refuses every request until ACCESS_TEAM_DOMAIN and ACCESS_AUD are set.
+# ADMIN_DEV_BYPASS=1 belongs only in the local, git-ignored .dev.vars file.

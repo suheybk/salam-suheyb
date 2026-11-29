@@ -1,0 +1,21 @@
+{
+  "name": "damlaya-damlaya",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "Damlaya Damlaya — 123 saniyelik dokunmatik web oyunu (salam.suheybk.com)",
+  "scripts": {
+    "dev": "vite",
+    "check:functions": "tsc -p functions/tsconfig.json",
+    "check:i18n": "node src/tools/check-i18n.mjs",
+    "og": "node src/tools/make-og.mjs",
+    "build": "node src/tools/check-i18n.mjs && tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "typescript": "^5.6.3",
+    "vite": "^6.3.5",
+    "wrangler": "^4.169.0"
+  }
+}

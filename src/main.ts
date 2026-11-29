@@ -1,0 +1,221 @@
+import './styles.css';
+import { ERAS, HINT_SECONDS, RAIN_SECONDS } from './config';
+import { DROPS, dropDesc, dropName } from './data';
+import { $, h, isReduced } from './dom';
+import { detectLanguage, lang, onLanguageChange, setLanguage, t } from './i18n';
+import { LANGUAGES } from './i18n/languages';
+import { isMuted, narrate, plop, buzz, preload, setMuted, stopNarration, unlockAudio } from './audio';
+import { sendEvent, session } from './api';
+import { Rain } from './rain';
+import * as hud from './hud';
+import * as screens from './screens';
+import type { AppState, Nav, ScreenId } from './screens';
+
+// Dev-only helpers for manual testing: ?speed=4 (time multiplier), ?from=100 (start at elapsed second).
+const params = new URLSearchParams(location.search);
+const DEV = import.meta.env.DEV;
+const speed = DEV ? Math.max(0.1, Math.min(20, Number(params.get('speed')) || 1)) : 1;
+const from = DEV ? Math.max(0, Math.min(RAIN_SECONDS - 1, Number(params.get('from')) || 0)) : 0;
+
+const state: AppState = {
+  played: false,
+  caught: new Set(),
+  pledges: new Set(),
+  interests: new Set(),
+  submitted: false,
+  formFromHunt: false,
+  form: {},
+  consent: false,
+};
+let screen: ScreenId = 'opening';
+
+// ---------- touch / scroll lockdown ----------
+document.addEventListener('gesturestart', (e) => e.preventDefault());
+document.addEventListener('dblclick', (e) => e.preventDefault());
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    const el = e.target as HTMLElement | null;
+    if (!el?.closest('.scroll')) e.preventDefault();
+  },
+  { passive: false },
+);
+
+// ---------- rain engine ----------
+const timing: { sec: number; at: number; t: number }[] = [];
+const rain = new Rain(
+  $('#sky') as HTMLCanvasElement,
+  {
+    onSecond(remaining, t) {
+      hud.setDial(remaining);
+      hud.setHint(t < HINT_SECONDS);
+      if (DEV) timing.push({ sec: remaining, at: performance.now(), t });
+    },
+    onEra(i) {
+      const era = ERAS[i];
+      const next = ERAS[i + 1];
+      preload(DROPS.filter((d) => d.era === era.id || d.era === next?.id).filter((d) => d.type !== 'grey').map((d) => d.id));
+    },
+    onSpawn(d) {
+      if (d.type === 'last') hud.subtitle(t('rain.lastLine'), 5200, 'last');
+    },
+    onMissed(d) {
+      if (d.type === 'grey') return;
+      narrate(d.id);
+      hud.subtitle(dropName(d));
+    },
+    onCaught(d) {
+      state.caught.add(d.id);
+      if (d.type === 'last') return;
+      plop(d.type === 'grey' ? 0.7 : d.type === 'big' ? 0.8 : 1);
+      buzz(12);
+      if (d.type === 'big') hud.subtitle(`${dropName(d)} — ${dropDesc(d)}`, 2000, 'scene');
+    },
+    onLakeItem(d, x) {
+      hud.showMini(d, x, rain.lakeTop);
+    },
+    onTapEmpty() {
+      hud.hideMini();
+    },
+    onEnd() {
+      state.played = true;
+      sendEvent('finish', { caught_count: state.caught.size, caught_ids: [...state.caught] });
+      if (DEV) reportTiming();
+      hud.transform(() => undefined);
+    },
+    greyLabel: (d) => dropName(d),
+  },
+  speed,
+);
+
+if (DEV) (window as unknown as { __rain: Rain }).__rain = rain;
+
+function reportTiming(): void {
+  if (timing.length < 2) return;
+  // drift = how late (in game seconds) each number appeared after its exact boundary
+  let worst = 0;
+  for (const s of timing) worst = Math.max(worst, Math.abs(s.t - (RAIN_SECONDS - s.sec)));
+  const total = (timing[timing.length - 1].at - timing[0].at) / 1000;
+  // eslint-disable-next-line no-console
+  console.info(`[damlaya] ${timing[0].sec}→${timing[timing.length - 1].sec}: ${total.toFixed(3)} s wall, worst display drift ${worst.toFixed(3)} s (speed ${speed})`);
+  (window as unknown as { __damlayaTiming: unknown }).__damlayaTiming = { timing, worstDrift: worst, totalSec: total, speed };
+}
+
+// ---------- ring follows the clock smoothly ----------
+const ringLoop = () => {
+  if (document.body.classList.contains('in-game') && !document.body.classList.contains('transforming')) {
+    hud.setRing(1 - rain.elapsed / RAIN_SECONDS);
+    hud.setYear(rain.elapsed);
+  }
+  requestAnimationFrame(ringLoop);
+};
+
+// ---------- navigation ----------
+function show(id: ScreenId): void {
+  screen = id;
+  document.body.dataset.screen = id;
+  if (id !== 'rain') hud.showHud(false);
+  switch (id) {
+    case 'opening':
+      return screens.opening(nav);
+    case 'verse':
+      hud.resetDial();
+      return screens.verse(nav);
+    case 'lake':
+      return screens.lake(nav, state);
+    case 'support':
+      return screens.support(nav, state);
+    case 'form':
+      return screens.form(nav, state);
+    case 'thanks':
+      return screens.thanks(nav, state);
+    case 'rain':
+      return;
+  }
+}
+
+function startGame(): void {
+  unlockAudio();
+  const de = document.documentElement as HTMLElement & { webkitRequestFullscreen?: () => void };
+  try {
+    if (de.requestFullscreen) de.requestFullscreen({ navigationUI: 'hide' }).catch(() => undefined);
+    else de.webkitRequestFullscreen?.();
+  } catch {
+    /* unsupported: 100dvh stage continues */
+  }
+  state.caught = new Set();
+  state.played = false;
+  $('#screen').replaceChildren();
+  screen = 'rain';
+  document.body.dataset.screen = 'rain';
+  hud.resetDial();
+  hud.resetYear();
+  hud.showHud(true);
+  sendEvent('start');
+  timing.length = 0;
+  rain.start(from);
+}
+
+const nav: Nav = {
+  go: show,
+  start: startGame,
+  again() {
+    stopNarration();
+    rain.reset();
+    state.formFromHunt = false;
+    startGame();
+  },
+  skipToList() {
+    rain.reset();
+    state.played = false;
+    state.caught = new Set();
+    show('lake');
+  },
+};
+
+// ---------- top bar: language + sound ----------
+function buildTopbar(): void {
+  const select = $('#lang') as HTMLSelectElement;
+  select.replaceChildren(...LANGUAGES.map((l) => h('option', { value: l.code, lang: l.code }, l.native)));
+  select.value = lang().code;
+  select.addEventListener('change', () => void setLanguage(select.value, true));
+  const sound = $('#sound') as HTMLButtonElement;
+  const paint = () => {
+    const m = isMuted();
+    sound.classList.toggle('muted', m);
+    sound.setAttribute('aria-pressed', String(!m));
+    sound.setAttribute('aria-label', m ? t('ui.soundOn') : t('ui.soundOff'));
+    sound.title = sound.getAttribute('aria-label') || '';
+  };
+  sound.addEventListener('click', () => {
+    setMuted(!isMuted());
+    if (!isMuted()) unlockAudio();
+    paint();
+  });
+  $('#lang-label').textContent = t('ui.language');
+  paint();
+  onLanguageChange(() => {
+    select.value = lang().code;
+    $('#lang-label').textContent = t('ui.language');
+    paint();
+  });
+}
+
+onLanguageChange(() => {
+  const desc = document.querySelector('meta[name="description"]');
+  desc?.setAttribute('content', t('meta.description'));
+  if (screen !== 'rain' && !(screen === 'opening' && document.body.classList.contains('transforming'))) show(screen);
+});
+
+async function boot(): Promise<void> {
+  session();
+  hud.initHud();
+  hud.onDialActivate(() => show('verse'));
+  await setLanguage(detectLanguage());
+  buildTopbar();
+  document.body.classList.toggle('reduced', isReduced());
+  show('opening');
+  requestAnimationFrame(ringLoop);
+}
+
+void boot();

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="tr" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Damlaya Damlaya</title>
+    <meta name="description" content="1998'den bugüne yapılanlar, 123 saniyede damla damla. Dokun, göle topla." />
+    <meta name="theme-color" content="#0f1b33" />
+    <meta name="color-scheme" content="dark light" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="format-detection" content="telephone=no" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="canonical" href="https://salam.suheybk.com/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Damlaya Damlaya" />
+    <meta property="og:title" content="Damlaya Damlaya" />
+    <meta property="og:description" content="1998'den bugüne yapılanlar, 123 saniyede damla damla. Dokun, göle topla." />
+    <meta property="og:url" content="https://salam.suheybk.com/" />
+    <meta property="og:image" content="https://salam.suheybk.com/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Lacivert gökten altın ve mavi damlalar bir göle düşüyor" />
+    <meta property="og:locale" content="tr_TR" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Damlaya Damlaya" />
+    <meta name="twitter:description" content="1998'den bugüne yapılanlar, 123 saniyede damla damla." />
+    <meta name="twitter:image" content="https://salam.suheybk.com/og.png" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body data-screen="opening">
+    <div id="app">
+      <canvas id="sky" aria-hidden="true"></canvas>
+
+      <div id="year" class="year" role="img" aria-label="">
+        <span id="year-g" class="year-g"></span>
+        <span id="year-h" class="year-h"></span>
+      </div>
+      <div id="dial" class="dial" role="timer" aria-label="123"></div>
+      <p id="hint" class="hint" aria-hidden="true"></p>
+      <div id="subs" class="subs" aria-hidden="true"></div>
+      <div id="mini" class="mini-card paper" hidden></div>
+
+      <div class="topbar">
+        <label class="lang">
+          <span id="lang-label" class="visually-hidden">Dil / Language</span>
+          <select id="lang"></select>
+        </label>
+        <button id="sound" class="sound" type="button" aria-pressed="true" aria-label="Ses">
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-on"><path d="M4 9h4l5-4v14l-5-4H4zM16 8.5a4.5 4.5 0 010 7M18.5 6a8 8 0 010 12" /></svg>
+          <svg viewBox="0 0 24 24" aria-hidden="true" class="ico-off"><path d="M4 9h4l5-4v14l-5-4H4zM16 9l6 6M22 9l-6 6" /></svg>
+        </button>
+      </div>
+
+      <main id="screen" class="screen-root">
+        <section class="screen opening">
+          <div class="opening-inner">
+            <h1 class="title">DAMLAYA DAMLAYA</h1>
+          </div>
+        </section>
+      </main>
+      <noscript><p class="noscript">Damlaya Damlaya JavaScript gerektirir. / Damlaya Damlaya needs JavaScript.</p></noscript>
+    </div>
+  </body>
+</html>

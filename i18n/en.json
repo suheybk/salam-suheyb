@@ -1,0 +1,429 @@
+{
+  "_meta": {
+    "language": "English"
+  },
+  "meta": {
+    "title": "Damlaya Damlaya",
+    "description": "Everything made since 1998, drop by drop, in 123 seconds. Tap them into the lake."
+  },
+  "opening": {
+    "title": "Damlaya Damlaya",
+    "tagline": "Everything I have made since 1998 rains down in 123 seconds. Gather the ones you touch into the lake.",
+    "start": "Start",
+    "skip": "Skip the game, see the list",
+    "byline": "Suheyb Karaman"
+  },
+  "ui": {
+    "soundOn": "Turn sound on",
+    "soundOff": "Turn sound off",
+    "language": "Language",
+    "close": "Close",
+    "loading": "Loading…"
+  },
+  "rain": {
+    "hint": "Tap the drops",
+    "lastLine": "We will write our will and leave this world; let these drops remain.",
+    "timeLeft": "Time left: {n} seconds",
+    "hijri": "{y} AH",
+    "yearLabel": "Year {g}, Hijri {h}"
+  },
+  "era": {
+    "kokler": "Roots, 1998–2009",
+    "atolye": "Workshop and institutions, 2010–2022",
+    "urunler": "Products, 2022–2026",
+    "saganak": "The 2026 downpour",
+    "bulusmalar": "Meetings, November 2026 – February 2027",
+    "son": "The last drop"
+  },
+  "transform": {
+    "seconds": "{n} s",
+    "minSec": "{m} min {s} s",
+    "tap": "tap",
+    "label": "Al-Baqarah 2:3 — open the verse"
+  },
+  "verse": {
+    "title": "Surah Al-Baqarah, verse 3",
+    "translation": "Who believe in the unseen, establish prayer, and spend out of what We have provided for them,",
+    "ref": "Al-Baqarah 2:3",
+    "source": "Translation: Saheeh International (Tanzil.net)",
+    "arabicSource": "Arabic text: Tanzil Project, tanzil.net (Uthmani script)",
+    "continue": "Continue"
+  },
+  "lake": {
+    "title": "The lake",
+    "summary": "You caught {caught} of {total} drops in 123 seconds",
+    "summaryList": "All the drops: {total}",
+    "hint": "Tap a drop to open its card.",
+    "featured": "Featured",
+    "caught": "caught",
+    "missed": "missed",
+    "continue": "Continue"
+  },
+  "card": {
+    "grey": "We haven't managed this one yet. Maybe with you.",
+    "open": "Open link",
+    "close": "Close",
+    "soon": "Coming soon"
+  },
+  "support": {
+    "title": "Let's go to Doha together",
+    "subtitle": "Web Summit Qatar, 31 January – 3 February 2027",
+    "intro": "Tap what you would like to help with; Suheyb will get back to you by email. No payment is taken here.",
+    "flight": "Flight",
+    "hotel": "Hotel",
+    "tour": "Trip",
+    "gift": "Gift",
+    "selected": "selected",
+    "thanks": "Thank you",
+    "skip": "Skip",
+    "continue": "Continue"
+  },
+  "form": {
+    "lead": "So we can get back to you",
+    "hint": "Any one of these is enough.",
+    "huntNote": "For the treasure hunt we need a way to reach you; leave one contact detail.",
+    "name": "Your name (optional)",
+    "city": "City",
+    "phone": "Phone",
+    "email": "Email",
+    "instagram": "Instagram",
+    "instagramPlaceholder": "@username",
+    "consent": "I agree that you may keep this information in order to contact me.",
+    "privacy": "Privacy notice",
+    "submit": "Send",
+    "sending": "Sending…",
+    "skip": "Skip",
+    "errEmpty": "City, phone, email or Instagram: fill in at least one.",
+    "errEmail": "That email address does not look valid.",
+    "errPhone": "That phone number does not look valid.",
+    "errInstagram": "That Instagram username does not look valid.",
+    "errConsent": "Tick the consent box to send.",
+    "errBot": "Verification is not finished; wait a few seconds and try again.",
+    "errNetwork": "Could not send. Check your connection and try again.",
+    "errRate": "Too many attempts; wait a little and try again.",
+    "errField": "One of the fields is too long or invalid; check it and try again."
+  },
+  "thanks": {
+    "title": "Thank you",
+    "body": "Your details reached us; Suheyb will get back to you.",
+    "bodyAnon": "Thank you for playing.",
+    "share": "Share",
+    "shareText": "I caught {n} drops in 123 seconds.",
+    "copied": "Link copied",
+    "again": "Play again",
+    "site": "Go to suheybk.com"
+  },
+  "hunt": {
+    "title": "Next, the streets: a treasure hunt in Istanbul",
+    "subtitle": "Sultanahmet, Hagia Sophia, Bâb-ı Âlî and around",
+    "join": "Count me in",
+    "noted": "Noted, thank you",
+    "more": "More",
+    "privateTour": "Private guided tour",
+    "bursaTour": "Day trip to Bursa by bus"
+  },
+  "drops": {
+    "ilk-web-sitesi": {
+      "desc": "1998, written in HTML",
+      "name": "First website"
+    },
+    "pcb-montaji": {
+      "desc": "At a computer company during high school; one of the first PCB assembly jobs in Türkiye",
+      "name": "PCB assembly"
+    },
+    "pakistan": {
+      "desc": "First encounter with the Cambridge IGCSE curriculum"
+    },
+    "kanada": {
+      "desc": "Delivering newspapers, a second high school",
+      "name": "Canada"
+    },
+    "universite": {
+      "desc": "",
+      "name": "University"
+    },
+    "rand-telifi": {
+      "desc": "A RAND Corporation book; the rights were acquired in 2008, but it was never published"
+    },
+    "seta-tercumeler": {
+      "desc": "Trainings and book translations",
+      "name": "SETA, translations, Genç Siviller"
+    },
+    "atolye": {
+      "desc": "After 2010: translation, journalism, film, web, events, games, software",
+      "name": "The Workshop"
+    },
+    "tabadul": {
+      "desc": "Language exchange meetups; it began in Istanbul and has been Tabadul Ankara for more than eight years. Venues: 7K Coffee, Mekan Kafe"
+    },
+    "sabah-namazi-programlari": {
+      "desc": "Gatherings that made me who I am, simply by taking part",
+      "name": "Dawn prayer gatherings"
+    },
+    "yazilimci-bulusmalari": {
+      "desc": "Gatherings that made me who I am, simply by taking part",
+      "name": "Developer meetups"
+    },
+    "dida": {
+      "desc": "Interdisciplinary design agency; officially founded in 2022"
+    },
+    "mdd-studio": {
+      "desc": "Paper and stationery brand"
+    },
+    "bidah-innovations": {
+      "desc": "R&D and hardware"
+    },
+    "uluslararasi-goz-vakfi": {
+      "desc": "Vice president"
+    },
+    "qurany-kids": {
+      "desc": "Live on the App Store and Google Play"
+    },
+    "hifzband": {
+      "desc": "A wearable memorisation device that plays an MP3 and takes your repetition"
+    },
+    "husnuddua": {
+      "desc": "A prayer game based on al-Hizb al-A'zam"
+    },
+    "plog-fit": {
+      "desc": "A running app for picking up litter as you go"
+    },
+    "meshweret": {
+      "desc": "An app for a trading group"
+    },
+    "mu-cahede": {
+      "desc": "MMA and fitness app"
+    },
+    "laiba": {
+      "desc": "Gamified education platform"
+    },
+    "seyf-ul-bahr": {
+      "desc": "Strategic card game"
+    },
+    "ihya": {
+      "desc": "“From Home to the World”; a daily worship game in the browser"
+    },
+    "sirat": {
+      "desc": "A Qur'anic geocaching game"
+    },
+    "hicret": {
+      "desc": ""
+    },
+    "nur-emanet-yolu": {
+      "desc": ""
+    },
+    "geo-tafakkur": {
+      "desc": ""
+    },
+    "didatasarim-com": {
+      "desc": "The agency's site; a 3D mulberry cluster"
+    },
+    "suheybk-com": {
+      "desc": "Han Bekçisi (the inn-keeper); personal site"
+    },
+    "bidahinovations-com": {
+      "desc": "A satirical laboratory website"
+    },
+    "mddstudio-co": {
+      "desc": "MDD Studio's shop"
+    },
+    "sticker-kulliyati": {
+      "desc": "A series of more than a thousand stickers",
+      "name": "Sticker Collection"
+    },
+    "boyama-kitabi": {
+      "desc": "Plants and Animals in the Qur'an",
+      "name": "Colouring book"
+    },
+    "islamization-of-ai": {
+      "desc": "An essay"
+    },
+    "gamification-of-islam": {
+      "desc": "An essay"
+    },
+    "seytanin-tuzaklari": {
+      "desc": "A book"
+    },
+    "karavan-koperatifi": {
+      "name": "Caravan Cooperative"
+    },
+    "ulus-ogrenci-yurdu": {
+      "name": "Ulus student dorm"
+    },
+    "aricilik-uygulamasi": {
+      "name": "Beekeeping app"
+    },
+    "sanidar": {
+      "desc": "A sniper first-person shooter"
+    },
+    "joper": {
+      "desc": "A gendarmerie special-operations game"
+    },
+    "hur-ma-com": {
+      "desc": "An online shop for dates"
+    },
+    "kasap-defteri": {
+      "desc": "The MuhasebAI app"
+    },
+    "kulliye": {
+      "desc": "An imam simulation game"
+    },
+    "tek-kisilik-ordu": {
+      "desc": "A game project"
+    },
+    "hayal-perdesi": {
+      "desc": "A Karagöz and Hacivat shadow-play project"
+    },
+    "osmanlica-oku": {
+      "desc": "An AI reading assistant for Ottoman Turkish"
+    },
+    "632games-com": {
+      "desc": "A family-friendly game portal in 15 languages"
+    },
+    "632-oyun": {
+      "desc": "Google Play app"
+    },
+    "sayi-sofrasi": {
+      "desc": "A number-merging puzzle"
+    },
+    "kina-gecesi": {
+      "desc": "A dress-up game"
+    },
+    "lezzet-rotasi": {
+      "desc": "7 cities, 7 regional dishes"
+    },
+    "kule-fethi": {
+      "desc": "Tower battle; Fetih 1453 is one of its modes"
+    },
+    "golge-ustasi": {
+      "desc": "A stealth game"
+    },
+    "cini-mahjong": {
+      "desc": "1,000 levels"
+    },
+    "talim": {
+      "desc": "Lessons for grades 1–12, in Turkish; 529 topics"
+    },
+    "balkilavuzu": {
+      "desc": "30 levels, two cameras"
+    },
+    "kuresel-gucler": {
+      "desc": "A physics puzzle, 100 levels"
+    },
+    "icat-cagi": {
+      "desc": "A strategy game through the history of technology"
+    },
+    "hasir-top": {
+      "desc": "Sepak takraw"
+    },
+    "umre-yolu": {
+      "desc": "A run through tawaf and sa'y"
+    },
+    "nohut-pilav-otomati": {
+      "name": "Chickpea-rice vending machine"
+    },
+    "mini-veri-merkezi": {
+      "name": "Mini data centre"
+    },
+    "sonsuzluk-makineleri": {
+      "name": "Infinity machines"
+    },
+    "rawda-resort-isitma": {
+      "name": "Rawda Resort heating"
+    },
+    "kayyo-klonu": {
+      "name": "Kayyo clone"
+    },
+    "cami-gozluk-kampanyasi": {
+      "name": "Mosque eyeglasses campaign"
+    },
+    "belgesel": {
+      "name": "Documentary"
+    },
+    "arapca-sozluk-portali": {
+      "name": "Arabic dictionary portal",
+      "desc": "Lügat Portalı, an Arabic dictionary website"
+    },
+    "rc-yaris": {
+      "name": "RC racing",
+      "desc": "An RC racing system with its own app, backend and firmware"
+    },
+    "turk-askeri": {
+      "desc": "A browser game, now live"
+    },
+    "kim-lan-senin-patronun": {
+      "desc": "A browser game, now live"
+    },
+    "adam-man": {
+      "desc": "A web prototype and a Unity kit"
+    },
+    "akabe": {
+      "desc": "A browser game built with Phaser"
+    },
+    "silatman": {
+      "desc": "A web game played in the browser"
+    },
+    "okculuk": {
+      "name": "Archery"
+    },
+    "ptt-oyunu": {
+      "name": "PTT game"
+    },
+    "yaran-yolu": {
+      "desc": "A browser game built with Phaser"
+    },
+    "bocek-aksiyon": {
+      "desc": "A game live on 632games"
+    },
+    "hobi-serisi": {
+      "name": "Hobby series",
+      "desc": "A series of 28 small games on 632games"
+    },
+    "hicaz-demiryolu": {
+      "desc": "A game live on 632games"
+    },
+    "korkusuz-bal-porsugu": {
+      "desc": "30 levels, 113 species"
+    },
+    "toprak-defteri": {
+      "desc": "A game live on 632games"
+    },
+    "sudoku-bahcesi": {
+      "desc": "A sudoku game live on 632games"
+    },
+    "zeydin-gunlugu": {
+      "desc": "Live in the 632 Oyun app"
+    },
+    "zaman-kafilesi": {
+      "desc": "A 17-episode cartoon series in the 632 Oyun app's Watch section"
+    },
+    "basically-english": {
+      "desc": "A mobile app, delivered in November 2026"
+    },
+    "gmc-summit": {
+      "desc": "A packed hall",
+      "when": "2026, Istanbul"
+    },
+    "stk-fuari": {
+      "desc": "Looking for help, and the partners we found",
+      "when": "26–27 November 2026",
+      "name": "NGO Fair"
+    },
+    "sharq-forum": {
+      "desc": "Listening to the ummah's troubles; streets seen through a VR headset; olive oil and za'atar from Palestine",
+      "when": "28 November 2026"
+    },
+    "muslim-tech": {
+      "desc": "Technology and the ummah at the same table",
+      "when": "29 November 2026"
+    },
+    "web-summit-qatar": {
+      "desc": "The Doha skyline",
+      "when": "31 January – 3 February 2027, Doha",
+      "name": "Accepted to Web Summit Qatar"
+    },
+    "wasiyet": {
+      "desc": "A website for writing your will"
+    }
+  }
+}
